@@ -11,12 +11,20 @@ import * as outdoor from './outdoor.js';
 import * as indoor from './indoor.js';
 import * as map from './map.js';
 import * as possend from './possend.js';
+import * as give from './give.js';
 
 // 참가 링크(index.html#join=CODE) 읽기
 function readJoinHash() {
   const m = /join=([A-Za-z0-9]{4,8})/.exec(location.hash || '');
   return m ? m[1].toUpperCase() : null;
 }
+// 친구에게 받기 링크(index.html#get=CODE) 읽기 — 폰 기본 카메라로 QR 을 찍어 들어온 경우
+function readGetHash() {
+  const m = /get=([A-Za-z0-9]{4,8})/.exec(location.hash || '');
+  return m ? m[1].toUpperCase() : null;
+}
+// 읽은 #get= 은 주소에서 지움 (새로 고침해도 다시 받지 않게)
+function clearHash() { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 무시 */ } }
 
 // ---------- 첫 화면: 별명 + 숨기는 사람/찾는 사람 ----------
 function renderHome(root) {
@@ -129,16 +137,21 @@ registerScreens(charbox.screens);
 registerScreens(net.screens || {});
 registerScreens(outdoor.screens || {});
 registerScreens(indoor.screens || {});
+registerScreens(give.screens);
 
 // 시험·고치기용 (개발자 도구에서 __holo 로 볼 수 있음)
-window.__holo = { S, RULES, go, back, core, codec, voxel, heart, charbox, camera, net, outdoor, indoor, map, possend };
+window.__holo = { S, RULES, go, back, core, codec, voxel, heart, charbox, camera, net, outdoor, indoor, map, possend, give };
 
 function boot() {
   S.joinCode = readJoinHash();
-  const start = param('screen');           // 시험용: ?screen=box 처럼 바로 열기
-  go(start || 'home', {}, { noHistory: true });
+  const gift = readGetHash();
+  if (gift) { clearHash(); go('get', { code: gift }, { noHistory: true }); return; }
+  const start = param('screen');           // ?screen=box 처럼 바로 열기. 공방 [친구에게 주기]는 ?screen=give&key=…
+  go(start || 'home', start === 'give' ? { key: param('key') } : {}, { noHistory: true });
 }
 addEventListener('hashchange', () => {
+  const g = readGetHash();
+  if (g) { clearHash(); go('get', { code: g }); return; }
   const c = readJoinHash();
   if (c && c !== S.joinCode) { S.joinCode = c; go('home', {}, { noHistory: true }); }
 });

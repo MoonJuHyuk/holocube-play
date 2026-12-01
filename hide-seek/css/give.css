@@ -1,0 +1,47 @@
+/* 친구에게 주기·받기 (give.js) — 블록 장난감 모양. 이름 앞에 give- */
+.give-who { display: flex; align-items: center; gap: 12px; }
+.give-who img { width: 64px; height: 64px; flex: none; object-fit: contain; border: var(--bw) solid var(--navy); border-radius: 10px;
+  background: var(--grass2) radial-gradient(circle, rgba(31, 42, 90, .12) 0 2px, transparent 2.5px) 0 0 / 12px 12px; }
+.give-who p { margin: 0; font-weight: 800; font-size: 16px; line-height: 1.35; }
+.give-who b { font-family: var(--font-fun); font-weight: 400; font-size: 22px; }
+
+.give-card { display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--sun); padding: 16px 14px 14px; }
+.give-qr { width: min(270px, 100%); aspect-ratio: 1; display: grid; place-items: center; background: #fff; border: var(--bw) solid var(--navy);
+  border-radius: 12px; box-shadow: 0 4px 0 var(--navy); padding: 4px; overflow: hidden; }
+.give-qr-cv { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.give-wait { margin: 0; padding: 12px; text-align: center; font-weight: 800; color: var(--soft); font-size: 15px; }
+.give-code-t { margin: 6px 0 -6px; font-weight: 800; font-size: 14px; color: var(--navy); }
+.give-code { font-size: 48px; letter-spacing: .12em; color: #fff; -webkit-text-stroke: 2px var(--navy); paint-order: stroke fill; text-shadow: 0 4px 0 var(--navy); }
+.give-card.noqr .give-qr { aspect-ratio: auto; }
+.give-card.noqr .give-code { font-size: 60px; }
+.give-hint { margin: 0; text-align: center; font-weight: 800; font-size: 16px; line-height: 1.4; }
+.give-ask { display: flex; flex-direction: column; gap: 6px; }
+
+/* 받기: 카메라 네모 */
+.give-cam { position: relative; width: 100%; aspect-ratio: 1; max-height: 48dvh; border: var(--bw) solid var(--navy); border-radius: 12px; overflow: hidden;
+  background: #10163a radial-gradient(circle, rgba(255, 255, 255, .12) 0 1.5px, transparent 2px) 0 0 / 18px 18px; box-shadow: 0 4px 0 var(--navy); }
+.give-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.give-cam.off .give-video { visibility: hidden; }
+.give-aim { position: absolute; left: 50%; top: 46%; width: min(62%, 40dvh); aspect-ratio: 1; transform: translate(-50%, -50%);
+  border: 4px dashed var(--sun); border-radius: 14px; pointer-events: none; box-shadow: 0 0 0 2px rgba(31, 42, 90, .5); }
+.give-cam.off .give-aim { opacity: .35; }
+.give-cam-msg { position: absolute; left: 10px; right: 10px; bottom: 10px; background: #fff; border: var(--bw) solid var(--navy); border-radius: 10px;
+  padding: 7px 12px; font-weight: 800; font-size: 15px; text-align: center; line-height: 1.35; }
+.give-cam-msg:empty { display: none; }
+.give-row { display: flex; gap: 10px; align-items: flex-start; margin-top: -8px; }
+.give-row .input { flex: 1; text-transform: uppercase; letter-spacing: .12em; min-height: 52px; }
+.give-row .input::placeholder { text-transform: none; letter-spacing: .04em; }
+.give-row .btn { flex: none; min-width: 84px; }
+.give-status { border: var(--bw) solid var(--navy); border-radius: 12px; background: var(--panel); padding: 10px 14px; font-weight: 800; font-size: 16px;
+  box-shadow: 0 3px 0 var(--navy); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.give-status br { display: none; }
+.give-status:empty { display: none; }
+.give-status.bad { background: var(--hide2); }
+.give-status.ok { background: var(--seek2); }
+.give-status .btn { margin-top: 6px; }
+@media (max-width: 360px) {
+  .give-code { font-size: 42px; }
+  .give-row .btn { min-width: 72px; padding: 10px 12px; }
+}
+/* hidden 이 .btn 의 display 에 덮이지 않게 */
+.scr-get .btn[hidden], .scr-give .btn[hidden] { display: none; }

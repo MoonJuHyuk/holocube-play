@@ -85,12 +85,12 @@ export function addChar(docOrCode, src = 'got', extra = {}) {
 }
 export function removeChar(key) { writeStore(readStore().filter((r) => r.key !== key)); }
 
-/** 공방 .json 파일 넣기 → 기록 (내가 만든) */
+/** 공방 .json(.txt) 파일 넣기 → 기록. 친구에게 받은 파일이라 "받은"(from '파일')으로. 이미 있으면(내가 만든 등) 그대로 */
 export async function importFile(file) {
   let d;
   try { d = JSON.parse(await file.text()); } catch (e) { throw new Error('읽을 수 없는 파일이에요'); }
   if (!d || d.format !== 'holocube-voxel') throw new Error('공방에서 만든 캐릭터 파일이 아니에요');
-  return addChar(d, 'mine');
+  return addChar(d, 'got', { from: '파일' });
 }
 
 // 작은 그림 (기억해 둠)
@@ -112,14 +112,16 @@ export function charCard(rec, { selected = false, onClick, badge } = {}) {
 }
 
 // 크게 보기 창 (빙글 돌며 동작)
-export function showCharModal(rec, { onRemove } = {}) {
+// onGive 를 주면 [친구에게 주기] 버튼 (QR 로 주기, give.js)
+export function showCharModal(rec, { onRemove, onGive } = {}) {
   const cv = h('canvas', { class: 'char-big' });
   let view = null;
   const close = () => { view && view.destroy(); m.remove(); };
   const m = h('div', { class: 'modal', onclick: (e) => { if (e.target === m) close(); } },
     h('div', { class: 'card modal-card center' },
       h('h3', {}, rec.name), cv,
-      h('p', { class: 'muted' }, `${SRC_LABEL[rec.src]} 캐릭터 · 블록 ${rec.doc.voxels.length}개${rec.doc.motions.length ? ' · 움직임 있음' : ''}`),
+      h('p', { class: 'muted' }, `${SRC_LABEL[rec.src]} 캐릭터${rec.from ? ` (${rec.from}에게서)` : ''} · 블록 ${rec.doc.voxels.length}개${rec.doc.motions.length ? ' · 움직임 있음' : ''}`),
+      onGive ? h('button', { class: 'btn seek', id: 'btnGive', onclick: () => { close(); onGive(rec); } }, '친구에게 주기 (QR)') : null,
       h('div', { class: 'row-btns' },
         onRemove && !rec.wip && rec.src !== 'basic'
           ? h('button', { class: 'btn ghost', onclick: async () => { if (await ask('지울까요?', `${rec.name}을(를) 캐릭터함에서 지워요.`)) { close(); onRemove(rec); } } }, '지우기') : null,
@@ -160,10 +162,10 @@ async function renderBox(root, params = {}) {
   // .txt 도 받음: 공방 [📤 보내기]는 폰 공유 규칙 때문에 같은 내용을 .txt 로 보냄 (내용으로 캐릭터인지 확인)
   const fileIn = h('input', { type: 'file', accept: '.json,application/json,.txt,text/plain', multiple: true, hidden: true });
   fileIn.onchange = async () => {
-    let n = 0;
-    for (const f of fileIn.files) { try { await importFile(f); n++; } catch (e) { toast(`${f.name}: ${e.message}`, 3500); } }
+    let n = 0, last = null;
+    for (const f of fileIn.files) { try { last = await importFile(f); n++; } catch (e) { toast(`${f.name}: ${e.message}`, 3500); } }
     fileIn.value = '';
-    if (n) { toast(`${n}개 넣었어요`); tab = 'mine'; draw(); }
+    if (n) { toast(`${n}개 넣었어요`); tab = last.src === 'mine' ? 'mine' : 'got'; draw(); }
   };
   const tabs = h('div', { class: 'tabs', role: 'tablist' });
   const grid = h('div', { class: 'char-grid' });
@@ -175,6 +177,7 @@ async function renderBox(root, params = {}) {
   } });
   root.append(
     topBar(pick ? '무엇을 숨길까?' : '내 캐릭터함'),
+    pick ? null : h('button', { id: 'btnGetFriend', class: 'btn seek big-btn', type: 'button', onclick: () => go('get') }, '친구에게 받기'),
     pick ? h('p', { class: 'lead' }, `숨길 캐릭터를 눌러 골라요 (최대 ${max}개)`) : null,
     tabs, grid, extra, fileIn,
     pick ? h('div', { class: 'bottom-bar' }, goBtn) : null);
@@ -194,7 +197,10 @@ async function renderBox(root, params = {}) {
     for (const rec of list) {
       const on = chosen.has(rec.key);
       grid.append(charCard(rec, { selected: on, badge: on ? '✓' : null, onClick: () => {
-        if (!pick) { showCharModal(rec, { onRemove: (r) => { removeChar(r.key); thumbs.delete(r.key + ':160'); draw(); } }); return; }
+        if (!pick) {
+          showCharModal(rec, { onRemove: (r) => { removeChar(r.key); thumbs.delete(r.key + ':160'); draw(); }, onGive: (r) => go('give', { key: r.key }) });
+          return;
+        }
         if (chosen.has(rec.key)) chosen.delete(rec.key);
         else if (chosen.size >= max) { toast(`최대 ${max}개까지 숨길 수 있어요`); return; }
         else chosen.set(rec.key, rec);

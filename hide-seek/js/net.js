@@ -57,7 +57,7 @@ const enc = new TextEncoder();
 const bytesOf = (s) => enc.encode(s).length;
 
 // JSON 글자 d 를 조각 쪽지들로 (각 조각 직렬화 ≤ MAX_BODY)
-function splitParts(json, base) {
+export function splitParts(json, base) {
   const mid = randomId(8);
   const room = MAX_BODY - bytesOf(JSON.stringify({ ...base, t: 'part', mid, i: 999, n: 999, d: '' })) - 8;
   const chunks = [];

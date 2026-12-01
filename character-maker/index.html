@@ -415,6 +415,7 @@
   <div class="doneBtns">
     <a class="brick blue" id="btnGoHide" href="../hide-seek/index.html">숨바꼭질 하러 가기</a>
     <button class="brick" id="btnDoneShare" type="button">📤 보내기 (드라이브·카톡)</button>
+    <button class="brick sun" id="btnDoneGive" type="button">🎁 친구에게 주기 (QR)</button>
     <div class="two"><button class="btn" id="btnDoneFile" type="button">💾 파일로도 저장</button><button class="btn" id="btnDoneClose" type="button">🧱 계속 만들기</button></div>
   </div>
 </div></div>
@@ -1683,6 +1684,15 @@ $('btnDoneShare').onclick = async () => {
   toast('이 기기는 공유 창이 없어 다운로드 폴더에 저장했어요. 드라이브 폴더로 옮겨 주세요', 4500);
 };
 $('btnGoHide').addEventListener('click', () => { stopStage(); autosave(); });
+// 🎁 친구에게 주기: 숨바꼭질 앱의 QR 주기 화면으로 바로 (같은 기기라 캐릭터함에 이미 들어 있음)
+$('btnDoneGive').onclick = async () => {
+  try {
+    const codec = await import('../hide-seek/js/codec.js');
+    const key = codec.charKey(codec.encodeChar(toDoc()));
+    stopStage(); autosave();
+    location.href = '../hide-seek/index.html?screen=give&key=' + encodeURIComponent(key);
+  } catch (e) { toast('열지 못했어요: ' + e.message, 3500); }
+};
 
 // ---------------- 폰: 더 보기 ----------------
 $('btnMore').onclick = () => $('mMore').classList.add('show');
