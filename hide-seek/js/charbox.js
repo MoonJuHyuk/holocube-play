@@ -157,7 +157,8 @@ async function renderBox(root, params = {}) {
   const pick = !!params.pick, max = params.max || RULES.MAX_ITEMS;
   const chosen = new Map((params.chosen || []).map((r) => [r.key, r]));   // key → 기록
   let tab = params.tab || null;
-  const fileIn = h('input', { type: 'file', accept: '.json,application/json', multiple: true, hidden: true });
+  // .txt 도 받음: 공방 [📤 보내기]는 폰 공유 규칙 때문에 같은 내용을 .txt 로 보냄 (내용으로 캐릭터인지 확인)
+  const fileIn = h('input', { type: 'file', accept: '.json,application/json,.txt,text/plain', multiple: true, hidden: true });
   fileIn.onchange = async () => {
     let n = 0;
     for (const f of fileIn.files) { try { await importFile(f); n++; } catch (e) { toast(`${f.name}: ${e.message}`, 3500); } }

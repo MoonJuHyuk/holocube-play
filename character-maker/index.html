@@ -314,7 +314,7 @@
     <span id="count"></span>
   </footer>
 </div>
-<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<input type="file" id="fileIn" accept=".json,application/json,.txt,text/plain" hidden>
 
 <!-- 큐브로 보기 -->
 <div class="modal" id="mPreview"><div class="card">
@@ -414,6 +414,7 @@
   <p class="doneSay" id="doneSay"></p>
   <div class="doneBtns">
     <a class="brick blue" id="btnGoHide" href="../hide-seek/index.html">숨바꼭질 하러 가기</a>
+    <button class="brick" id="btnDoneShare" type="button">📤 보내기 (드라이브·카톡)</button>
     <div class="two"><button class="btn" id="btnDoneFile" type="button">💾 파일로도 저장</button><button class="btn" id="btnDoneClose" type="button">🧱 계속 만들기</button></div>
   </div>
 </div></div>
@@ -1665,6 +1666,22 @@ async function finish() {
 $('btnDone').onclick = finish;
 $('btnDoneClose').onclick = () => { stopStage(); $('mDone').classList.remove('show'); };
 $('btnDoneFile').onclick = () => $('btnSave').click();
+// 📤 보내기: 폰 공유 창(드라이브·카톡 등)으로 캐릭터 파일 보내기 (2026-12-01)
+// 폰 브라우저 공유는 .json 종류를 막을 수 있어 같은 내용을 .txt 로 보냄. 숨바꼭질 캐릭터함·공방 열기는 .txt 도 받음.
+$('btnDoneShare').onclick = async () => {
+  // 보내는 파일 이름은 한글 이름 먼저 (받는 아이가 알아보기 쉽게)
+  const base = String(doc.name || doc.nameEn || 'character').replace(/[\\/:*?"<>|\s]+/g, '_'), data = JSON.stringify(toDoc());
+  let file = null;
+  try { file = new File([data], `${base}.txt`, { type: 'text/plain' }); } catch (e) { /* 아주 옛 브라우저 */ }
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: `${doc.name || base} 캐릭터`, text: '홀로그램 큐브 캐릭터 파일이에요. 숨바꼭질 앱 → 내 캐릭터함 → 공방 파일 넣기로 넣어요.' }); toast('보냈어요'); }
+    catch (e) { if (e && e.name !== 'AbortError') toast('보내지 못했어요: ' + e.message, 3500); }
+    return;
+  }
+  // 공유 창이 없는 곳(PC 등): 파일로 내려받기 → 드라이브 폴더에 끌어다 놓기
+  download(`${base}.json`, data, 'application/json');
+  toast('이 기기는 공유 창이 없어 다운로드 폴더에 저장했어요. 드라이브 폴더로 옮겨 주세요', 4500);
+};
 $('btnGoHide').addEventListener('click', () => { stopStage(); autosave(); });
 
 // ---------------- 폰: 더 보기 ----------------
