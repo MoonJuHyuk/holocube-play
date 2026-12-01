@@ -1247,12 +1247,15 @@ $('btnSave').onclick = async () => {
   } catch (e) { toast('저장하지 못했어요: ' + e.message, 4000); }
 };
 
-// 폴더를 못 쓰는 브라우저(폰 등): 숨바꼭질 캐릭터함의 "내가 만든" 캐릭터를 다시 열기
+// 폴더를 못 쓰는 브라우저(폰 등): 숨바꼭질 캐릭터함의 "내가 만든"·"받은" 캐릭터를 열기
+// (받은 캐릭터를 고쳐 완성!하면 "내가 만든"에 새로 들어가고, 받은 원본은 그대로 남음)
 async function openFromCharbox() {
   let items = [];
   try {
     const box = JSON.parse(localStorage.getItem('holocube.charbox.v1') || 'null');
-    items = box && Array.isArray(box.items) ? box.items.filter((r) => r.src === 'mine' && r.code) : [];
+    const all = box && Array.isArray(box.items) ? box.items.filter((r) => r.code) : [];
+    // 화면 맨 위부터: 내가 만든(최근 것 먼저) → 받은(최근 것 먼저). 아래에서 reverse 하므로 반대로 쌓음
+    items = [...all.filter((r) => r.src !== 'mine'), ...all.filter((r) => r.src === 'mine')];
   } catch (e) {}
   const list = $('openList'); list.innerHTML = '';
   let codec = null;
@@ -1261,14 +1264,14 @@ async function openFromCharbox() {
     const b = document.createElement('button');
     b.innerHTML = '<b></b><small></small>';
     b.querySelector('b').textContent = r.name || '이름 없음';
-    b.querySelector('small').textContent = r.addedAt ? new Date(r.addedAt).toLocaleDateString() : '';
+    b.querySelector('small').textContent = (r.src === 'mine' ? '내가 만든' : '받은') + (r.addedAt ? ' · ' + new Date(r.addedAt).toLocaleDateString() : '');
     b.onclick = () => {
       try { loadDoc(codec.decodeChar(r.code)); currentFile = ''; $('mOpen').classList.remove('show'); toast(`${r.name} 열었어요`); }
       catch (err) { toast('열 수 없어요: ' + err.message, 3500); }
     };
     list.appendChild(b);
   }
-  $('openNote').textContent = items.length ? '숨바꼭질 캐릭터함 "내가 만든"에 넣은 캐릭터예요. 고치고 다시 완성!을 누르면 바뀌어요'
+  $('openNote').textContent = items.length ? '숨바꼭질 캐릭터함의 "내가 만든"·"받은" 캐릭터예요. 고치고 완성!을 누르면 "내가 만든"에 들어가요 (받은 원본은 그대로)'
     : '아직 완성!한 캐릭터가 없어요. 파일이 있으면 "다른 파일 고르기"를 눌러요';
   $('mOpen').classList.add('show');
 }
