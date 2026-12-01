@@ -133,7 +133,11 @@ async function renderHide(root, params = {}) {
   const mapEl = h('div', { class: 'od-map', id: 'odMap' });
   const gpsEl = h('div', { class: 'od-gps', id: 'odGps' }, '내 위치 찾는 중…');
   const hereBtn = h('button', { class: 'btn hide', id: 'odHere', type: 'button', onclick: () => hideHere() }, '지금 내가 선 곳에 숨기기');
-  const tapBtn = h('button', { class: 'btn ghost', id: 'odTap', type: 'button', onclick: () => pending && hideAt(pending) });
+  // 가운데 조준점(+)으로 숨기기 (2026-12-01): 지도를 움직여 화면 가운데 십자를 숨길 곳에 맞춤
+  const tapBtn = h('button', { class: 'btn hide', id: 'odTap', type: 'button', onclick: () => map && hideAt(aimPoint()) });
+  const aimEl = h('div', { class: 'od-aim', 'aria-hidden': 'true' }, h('i', { class: 'od-aim-h' }), h('i', { class: 'od-aim-v' }), h('i', { class: 'od-aim-dot' }));
+  const aimInfo = h('div', { class: 'od-aim-info', id: 'odAimInfo' }, '지도를 움직여 가운데 + 를 숨길 곳에 맞춰요');
+  let aimInside = true;
   const zoneBtn = h('button', { class: 'chip-btn', id: 'odZoneBtn', type: 'button', onclick: () => {
     zoneMode = !zoneMode; zoneBtn.classList.toggle('on', zoneMode);
     if (zoneMode) toast('지도에서 놀이 구역의 가운데가 될 곳을 눌러요', 3000);
@@ -149,8 +153,8 @@ async function renderHide(root, params = {}) {
 
   root.append(
     topBar('지도에 숨기기'),
-    h('p', { class: 'lead' }, '숨길 캐릭터를 고르고, 내가 선 곳이나 지도를 눌러 숨겨요.'),
-    pickRow, mapEl, gpsEl,
+    h('p', { class: 'lead' }, '숨길 캐릭터를 고르고, 지도를 끌어 가운데 + 를 숨길 곳에 맞춰요. 지도를 톡 누르면 그곳이 가운데로 와요.'),
+    pickRow, mapEl, aimInfo, gpsEl,
     h('div', { class: 'od-actions' }, hereBtn, tapBtn),
     h('div', { class: 'od-tools' }, meBtn, zoneBtn),
     h('div', { class: 'od-sec-t' }, '제한 시간'), timeRow,
@@ -187,9 +191,8 @@ async function renderHide(root, params = {}) {
     const cur = charOf(st.cur), full = st.items.length >= RULES.MAX_ITEMS;
     hereBtn.textContent = `지금 내가 선 곳에 ${josa(cur.name, '을', '를')} 숨기기`;
     hereBtn.disabled = !me || full;
-    tapBtn.disabled = !pending || full;
-    tapBtn.className = 'btn ' + (pending ? 'hide' : 'ghost');
-    tapBtn.textContent = pending ? `찍은 곳에 ${josa(cur.name, '을', '를')} 숨기기` : '지도를 누르면 그곳에 숨길 수 있어요';
+    tapBtn.disabled = !map || full || !aimInside;
+    tapBtn.textContent = !map ? '지도를 불러오는 중…' : aimInside ? `+ 자리에 ${josa(cur.name, '을', '를')} 숨기기` : '+ 가 놀이 구역 밖이에요';
     const n = st.items.length;
     doneBtn.disabled = !n;
     doneBtn.textContent = n ? `다 숨겼어! 방 만들기 (${n}개)` : '캐릭터를 숨겨 주세요';
@@ -220,7 +223,7 @@ async function renderHide(root, params = {}) {
   function setZone(p) {
     st.zone = { lat: r6(p.lat), lng: r6(p.lng), r: R };
     if (grid) grid.setOrigin(st.zone);           // 격자 기준 = 놀이 구역 가운데
-    drawZone();
+    drawZone(); updateAim();
   }
   function hideAt(p) {
     if (st.items.length >= RULES.MAX_ITEMS) { toast(`한 판에 ${RULES.MAX_ITEMS}개까지만 숨길 수 있어요`); return false; }
@@ -302,8 +305,26 @@ async function renderHide(root, params = {}) {
     }
     if (!st.zone) { setZone(p); toast('여기를 가운데로 놀이 구역을 정했어요'); }
     if (distanceM(st.zone, p) > st.zone.r) { toast('놀이 구역(점선 동그라미) 안을 눌러요'); return; }
-    pending = { lat: p.lat, lng: p.lng };
-    drawPending(); drawButtons();
+    // 누른 곳을 가운데(+)로
+    map.setView([p.lat, p.lng], map.getZoom(), { animate: false });
+    updateAim();
+  }
+  // --- 가운데 조준점 ---
+  function aimPoint() { const c = map.getCenter(); return { lat: c.lat, lng: c.lng }; }
+  const COMPASS8 = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
+  function updateAim() {
+    if (!map) return;
+    const c = aimPoint();
+    aimInside = !st.zone || distanceM(st.zone, c) <= st.zone.r;
+    aimEl.classList.toggle('out', !aimInside);
+    aimInfo.classList.toggle('bad', !aimInside);
+    if (!st.zone) aimInfo.textContent = '+ 자리에 처음 숨기면 그곳이 놀이 구역 가운데가 돼요';
+    else {
+      const d = Math.round(distanceM(st.zone, c));
+      const dir = d < 2 ? '' : COMPASS8[Math.round(geo.bearingDeg(st.zone, c) / 45) % 8] + '쪽 ';
+      aimInfo.textContent = aimInside ? `+ 자리: 구역 가운데에서 ${dir}${d}m` : `+ 자리가 놀이 구역 밖이에요 (가운데에서 ${d}m). 동그라미 안으로 옮겨요`;
+    }
+    drawButtons();
   }
 
   // --- 처음 그리기 ---
@@ -334,8 +355,10 @@ async function renderHide(root, params = {}) {
     const c0 = st.zone || (st.items[0] && st.items[0].outdoor) || me || DEFAULT_CENTER;
     ({ map, grid } = makeMap(L, mapEl, { center: c0, zoom: st.zone || me ? 17 : 16, origin: st.zone || c0 }));
     map.on('click', (e) => onMapTap({ lat: e.latlng.lat, lng: e.latlng.lng }));
+    map.on('move', updateAim);
+    mapEl.append(aimEl);                          // 가운데 + (누르기는 지도로 통과)
     centered = !!(st.zone || st.items.length || me);
-    drawZone(); drawMe(); drawMarkers(); drawPending();
+    drawZone(); drawMe(); drawMarkers(); drawPending(); updateAim();
     // 지도 칸 크기가 바뀌면(모양 파일이 늦게 붙는 등) 다시 맞춤
     if (typeof ResizeObserver !== 'undefined') { mapRO = new ResizeObserver(() => map && map.invalidateSize()); mapRO.observe(mapEl); }
     setTimeout(() => map && map.invalidateSize(), 60);
