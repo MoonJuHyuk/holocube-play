@@ -9,7 +9,7 @@
 // (키가 있어도 지도 그림이 안 오면 앱이 저절로 OpenStreetMap 으로 바꿔 보여 줌)
 export const VWORLD_KEYS = {
   'localhost:8000': '24C54CB3-8B43-42AC-9F4B-97ABEAAE4F22',   // 개발키 (PC 시험용, 2027-06-01 만료)
-  'moonjuhyuk.github.io': '',                                 // GitHub Pages 용 (아직 안 받음)
+  'moonjuhyuk.github.io': '2D3E70C9-9172-4D21-80D4-96BE0F5281CE', // GitHub Pages 용 (폰, 2026-12-01 발급, 2027-06-01 만료)
 };
 
 // 지금 주소에 맞는 키 (없으면 '')
