@@ -63,6 +63,16 @@
     padding: 12px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; overflow-y: auto; }
   .sw { aspect-ratio: 1; min-height: 44px; border-radius: 9px; border: var(--bd); position: relative; padding: 0; }
   .sw.on { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--tomato); transform: translateY(-2px); }
+  /* 색 고르기판 */
+  .sw.swMore { background: #fff; font: 800 13px var(--txt, inherit); color: var(--ink); white-space: nowrap; }
+  #colorBoard { display: grid; gap: 10px; }
+  .cbRow b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .cbSw { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .cbSw .sw { min-height: 44px; width: 100%; }
+  .cbSw .sw.have::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; color: var(--ink); }
+  .cbSw .sw.have.dark::after { color: #fff; }
+  #cbSwap .cbSw { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  @media (max-width: 420px) { #cbSwap .cbSw { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
   .sw.dark::after { content: "🌑"; position: absolute; right: 1px; bottom: -1px; font-size: 11px; }
 
   /* 3D 화면 */
@@ -356,6 +366,13 @@
   <p class="note" id="askText"></p>
   <div class="actions"><button class="btn" id="askNo">아니요</button><button class="big" id="askYes">네</button></div>
 </div></div>
+<!-- 색 고르기판 -->
+<div class="modal" id="mColors"><div class="card">
+  <h2 id="cbTitle">🎨 어떤 색을 쓸까?</h2>
+  <div id="colorBoard"></div>
+  <div id="cbSwap" hidden></div>
+  <div class="actions"><button class="btn" data-close>닫기</button></div>
+</div></div>
 <!-- 새로: 시작 틀 고르기 -->
 <div class="modal" id="mNew"><div class="card">
   <h2>🆕 어떤 몸으로 시작할까?</h2>
@@ -626,7 +643,7 @@ function pick(ev) {
 }
 const mx = (x) => N - 1 - x;
 
-function snapshot() { return JSON.stringify({ v: [...vox], p: [...parts], j: doc.joints, m: doc.motions, n: doc.name }); }
+function snapshot() { return JSON.stringify({ v: [...vox], p: [...parts], j: doc.joints, m: doc.motions, n: doc.name, pl: doc.palette }); }
 function pushUndo() {
   undoStack.push(snapshot());
   if (undoStack.length > 100) undoStack.shift();
@@ -743,6 +760,12 @@ function drawPalette() {
     b.onclick = () => { setColor(i); if (tool !== 'add' && tool !== 'paint') setTool('add'); };
     el.appendChild(b);
   });
+  // 색 줄 맨 앞: 색 고르기판 열기 (폰에서는 색 줄이 옆으로 밀리니 앞에 둬야 보임)
+  const more = document.createElement('button');
+  more.className = 'sw swMore'; more.id = 'btnMoreColors'; more.type = 'button';
+  more.textContent = '+ 색'; more.title = '색 더 보기';
+  more.onclick = openColorBoard;
+  el.prepend(more);
   const pe = $('palEdit'); pe.innerHTML = '';
   doc.palette.forEach((h, i) => {
     const inp = document.createElement('input'); inp.type = 'color'; inp.value = h;
@@ -751,6 +774,81 @@ function drawPalette() {
   });
 }
 function setColor(i) { color = i; drawPalette(); }
+
+// ---------------- 색 고르기판 (2026-12-01) ----------------
+// 한 캐릭터는 색 칸 16개 (캐릭터 압축·큐브 .holo 형식이 16칸 기준이라 그대로 둠).
+// 고르기판의 많은 색 중 하나를 고르면 → 이미 있으면 그 칸 선택, 없으면 안 쓰는 칸과 자동 교체,
+// 16칸을 다 쓰고 있으면 "어떤 색이랑 바꿀까?"를 물어봄 (그 칸 블록들도 새 색으로 바뀜).
+const COLOR_BOARD = [
+  ['빨강·분홍', ['#ffd6dc', '#ff9fb3', '#ff6f8e', '#e0335a', '#a3123a', '#ff7a6b']],
+  ['주황', ['#ffe0c2', '#ffb070', '#ff8a3d', '#e0601a', '#9c3f0c']],
+  ['노랑', ['#fff5bf', '#ffe066', '#ffd23f', '#e0b000', '#9c7a00', '#d4a017']],
+  ['연두·초록', ['#e3f7c2', '#b5e86a', '#7cc243', '#3f9a3a', '#1f5e2a', '#a8f0c8']],
+  ['하늘·청록', ['#c8f7f0', '#7ff3ff', '#36c9c6', '#12908e', '#0b5a5c', '#bfe8ff']],
+  ['파랑', ['#d6e6ff', '#8fb8ff', '#4a7dff', '#2f5bea', '#1a2f8a']],
+  ['보라', ['#eadcff', '#c3a6ff', '#9b6bff', '#6a3fd1', '#3e2280', '#d9c6ff']],
+  ['자주', ['#ffd6f5', '#ff9ee8', '#f05ccc', '#b52a99', '#6e1560']],
+  ['살구·갈색', ['#ffe7d1', '#f6c9a0', '#e0a070', '#b87a4b', '#8a5a32', '#5e3a1e']],
+  ['흰색·회색·검정', ['#ffffff', '#e6e6ea', '#b8bac4', '#868a99', '#555a6b', '#232840']],
+];
+let boardPick = null;          // 바꿀 칸을 고르는 중인 새 색
+function usedSlots() { const s = new Set(); vox.forEach((c) => s.add(c)); return s; }
+function openColorBoard() {
+  boardPick = null;
+  const list = $('colorBoard'); list.innerHTML = '';
+  const have = new Set(doc.palette.map((h) => h.toLowerCase()));
+  COLOR_BOARD.forEach(([name, cols]) => {
+    const row = document.createElement('div'); row.className = 'cbRow';
+    const lab = document.createElement('b'); lab.textContent = name; row.appendChild(lab);
+    const sw = document.createElement('div'); sw.className = 'cbSw';
+    cols.forEach((h) => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'sw' + (have.has(h) ? ' have' : '') + (isDark(h) ? ' dark' : '');
+      b.style.background = h; b.title = have.has(h) ? '이미 색 줄에 있어요' : '';
+      b.onclick = () => pickBoardColor(h);
+      sw.appendChild(b);
+    });
+    row.appendChild(sw); list.appendChild(row);
+  });
+  $('cbSwap').hidden = true; $('colorBoard').hidden = false;
+  $('cbTitle').textContent = '🎨 어떤 색을 쓸까?';
+  $('mColors').classList.add('show');
+}
+function putColor(slot, h) {
+  pushUndo();
+  doc.palette[slot] = h;
+  rebuildMats(); rebuild(); setColor(slot); autosave();
+  if (tool !== 'add' && tool !== 'paint') setTool('add');
+  $('mColors').classList.remove('show');
+}
+function pickBoardColor(h) {
+  const same = doc.palette.findIndex((x) => x.toLowerCase() === h);
+  if (same >= 0) { setColor(same); $('mColors').classList.remove('show'); toast('이미 색 줄에 있는 색이에요'); return; }
+  const used = usedSlots();
+  // 안 쓰는 칸: 뒤쪽 칸부터 (앞쪽 기본색 남색·하늘·흰색 등은 되도록 남김),
+  // 지금 고른 칸은 되도록 피해서 (방금 쓰던 색이 사라지지 않게)
+  const order = doc.palette.map((_, i) => i).reverse();
+  let free = order.find((i) => !used.has(i) && i !== color);
+  if (free === undefined) free = order.find((i) => !used.has(i));
+  if (free === undefined) free = -1;
+  if (free >= 0) { putColor(free, h); toast('새 색을 넣었어요'); return; }
+  // 16칸 모두 쓰는 중 → 바꿀 칸 고르기
+  boardPick = h;
+  $('cbTitle').textContent = '색 칸이 꽉 찼어요. 어떤 색이랑 바꿀까?';
+  const box = $('cbSwap'); box.innerHTML = '';
+  const note = document.createElement('p'); note.className = 'note';
+  note.textContent = '고른 색으로 칠한 블록들이 모두 새 색으로 바뀌어요. (되돌리기 가능)';
+  box.appendChild(note);
+  const sw = document.createElement('div'); sw.className = 'cbSw';
+  doc.palette.forEach((old, i) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'sw' + (isDark(old) ? ' dark' : ''); b.style.background = old;
+    b.onclick = () => { putColor(i, boardPick); toast('색을 바꿨어요'); };
+    sw.appendChild(b);
+  });
+  box.appendChild(sw);
+  $('colorBoard').hidden = true; box.hidden = false;
+}
 function hintText() {
   if (tool === 'part') return '부위 모드: 블록이 부위 색으로 보여요';
   if (tool === 'motion') return '🎬 움직임 미리 보기';
@@ -781,6 +879,7 @@ function undo() {
   vox = new Map(s.v); parts = new Map(s.p); doc.joints = s.j || {};
   if (s.m) doc.motions = s.m;
   if (s.n !== undefined && s.n !== doc.name) { doc.name = s.n; syncFields(); }
+  if (s.pl && s.pl.join() !== doc.palette.join()) { doc.palette = [...s.pl]; rebuildMats(); drawPalette(); }
   rebuild(); drawPartPad(); drawMotionPad(); autosave();
 }
 $('btnUndo').onclick = undo;
