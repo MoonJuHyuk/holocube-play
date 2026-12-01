@@ -1,0 +1,17 @@
+{
+  "name": "블록 캐릭터 공방",
+  "short_name": "캐릭터 공방",
+  "description": "블록을 쌓아 내 캐릭터를 만들어요",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#2f5bea",
+  "background_color": "#fff7d6",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

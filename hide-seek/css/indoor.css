@@ -1,0 +1,97 @@
+/* 집 안 모드 전용 모양 (indoor.js 가 처음 쓸 때 불러옴). 이름 앞에 in- . 블록 장난감 모양 (색 이름은 app.css) */
+
+/* 숨기기: 단계 카드 */
+.in-step { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.in-step > h3 { font-size: 21px; display: flex; align-items: center; gap: 8px; }
+.in-num { width: 32px; height: 32px; border-radius: 7px; background: var(--tomato); color: #fff; border: 2.5px solid var(--navy); display: grid; place-items: center;
+  font-size: 17px; flex: none; box-shadow: 0 3px 0 var(--navy); }
+.in-step.done .in-num { background: var(--sun); color: var(--navy); }
+
+/* 캐릭터 가로 줄 */
+.in-chars { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; scroll-snap-type: x proximity; }
+.in-char { position: relative; flex: none; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 4px 8px; border: var(--bw) solid var(--navy); border-radius: 10px; background: var(--panel); scroll-snap-align: start; box-shadow: 0 4px 0 var(--navy); }
+.in-char img { width: 64px; height: 64px; object-fit: contain; }
+.in-char span { font-family: var(--font-fun); font-size: 17px; line-height: 1.1; }
+.in-char.on { background: var(--hide2); outline: 4px solid var(--tomato); outline-offset: -1px; }
+.in-char .in-cnt { position: absolute; top: 4px; right: 4px; min-width: 26px; height: 26px; border-radius: 6px; padding: 0 5px; border: 2px solid var(--navy);
+  background: var(--tomato); color: #fff; font: 800 13px/22px var(--font); }
+
+/* 층·방 고르기 */
+.in-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.in-chips .chip-btn { font-size: 17px; padding: 8px 14px; min-height: 44px; }
+.in-chips .chip-btn.on { background: var(--tomato); color: #fff; }
+.in-chips .chip-btn.add { border-style: dashed; color: var(--soft); }
+.in-chips .chip-btn .x { margin-left: 6px; color: var(--heart-ink); }
+.in-add { display: flex; gap: 8px; }
+.in-add .input { flex: 1; padding: 10px 12px; }
+.in-add .btn { min-height: 48px; font-size: 18px; }
+.in-edit { align-self: flex-end; min-height: 44px; font-size: 14px; font-weight: 800; background: none; border: 0; color: var(--soft); text-decoration: underline; padding: 4px 6px; }
+
+/* 찍은 사진 */
+.in-photo-row { display: flex; gap: 12px; align-items: center; }
+.in-photo { width: 120px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; border: var(--bw) solid var(--navy); background: #ddd; flex: none; box-shadow: 0 4px 0 var(--navy); }
+.in-photo-side { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.in-ok { color: var(--cobalt); font-weight: 800; }
+.in-flat { background: var(--warn); border: 2.5px solid var(--navy); border-radius: 8px; padding: 8px 10px; font-size: 15px; font-weight: 800; }
+
+/* 숨긴 것 목록 */
+.in-items { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.in-item { display: flex; align-items: center; gap: 10px; background: var(--panel); border: var(--bw) solid var(--navy); border-radius: 10px; padding: 6px 8px; }
+.in-item img.t { width: 44px; height: 44px; object-fit: contain; flex: none; }
+.in-item img.p { width: 33px; height: 44px; object-fit: cover; border-radius: 6px; flex: none; }
+.in-item .w { flex: 1; line-height: 1.3; }
+.in-item .w b { font-family: var(--font-fun); font-weight: 400; font-size: 18px; }
+.in-item .del { width: 44px; height: 44px; border-radius: 8px; border: var(--bw) solid var(--navy); background: var(--panel); color: var(--navy); font-size: 18px; font-weight: 800; flex: none; box-shadow: var(--shadow-sm); }
+
+/* 카메라 (세로 3:4 = 사진 특징이 보는 곳과 똑같이) */
+.cam-wrap.in-cam { flex: none; min-height: 0; aspect-ratio: 3 / 4; width: min(100%, calc(60dvh * 3 / 4)); align-self: center; touch-action: manipulation; }
+.in-cam .in-cam-off { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  padding: 20px; text-align: center; color: #fff; font-weight: 800; z-index: 3; }
+.in-cam .in-cam-off p { margin: 0; }
+.in-cam .cam-overlay.in-pop { inset: 8% 6% 14%; width: 88%; height: 78%; z-index: 1; }
+.in-cam .in-heart { position: absolute; top: 8px; left: 8px; z-index: 2; background: #fff; border: var(--bw) solid var(--navy); border-radius: 10px; padding: 6px 10px 4px;
+  box-shadow: 0 3px 0 var(--navy); overflow: hidden; }
+.in-cam .in-heart .heart-widget { gap: 3px; }
+.in-cam .in-heart .heart-meter i { width: 14px; height: 9px; border-width: 2px; }
+.in-cam .in-heart .heart-label { font-size: 19px; }
+.in-cam .in-heart .heart-widget.stage-3 .heart-label { font-size: 21px; }
+.in-cam .cam-ui.bottom .pill { font-size: 17px; }
+.in-cam .pill.go { background: var(--sun); font-family: var(--font-fun); font-weight: 400; font-size: 22px; animation: in-pulse .8s infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .in-cam .pill.go { animation: none; } }
+@keyframes in-pulse { to { transform: scale(1.08); } }
+.in-shoot .modal-card { padding: 12px; }
+.in-shoot .cam-wrap.in-cam { width: min(100%, calc(62dvh * 3 / 4)); }
+
+/* 닮은 정도 막대 */
+.in-meter { display: flex; flex-direction: column; gap: 4px; }
+.in-meter .lbl { display: flex; justify-content: space-between; font-size: 14px; color: var(--soft); font-weight: 800; }
+.in-bar { position: relative; height: 20px; border-radius: 6px; background: #fff; border: 2.5px solid var(--navy); overflow: hidden; }
+.in-bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--tomato) repeating-linear-gradient(90deg, transparent 0 14px, rgba(31, 42, 90, .35) 14px 16px); transition: width .2s; }
+
+/* 단서 카드 */
+.in-clues { display: flex; flex-direction: column; gap: 8px; max-height: 34dvh; overflow-y: auto; }
+.in-clue { display: flex; gap: 10px; align-items: center; background: var(--panel); border: var(--bw) solid var(--navy); border-radius: 10px; padding: 8px 10px; }
+.in-clue img.t { width: 52px; height: 52px; object-fit: contain; flex: none; }
+.in-clue .w { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.in-clue .say { font-family: var(--font-fun); font-size: 19px; line-height: 1.25; }
+.in-clue .say em { font-style: normal; color: var(--heart-ink); }
+.in-clue .next { font-size: 13.5px; color: var(--soft); }
+.in-clue.found { opacity: .55; }
+.in-hint { width: 60px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; border: var(--bw) solid var(--navy); flex: none; padding: 0; background: var(--sun); box-shadow: 0 3px 0 var(--navy); }
+.in-hint img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; display: block; }
+.in-hint-big { width: min(300px, 80vw); aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; border: var(--bw) solid var(--navy); image-rendering: auto; align-self: center; }
+
+/* 확인받기 (찾는 사람) · 확인해 주기 (숨긴 사람) */
+.in-pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+.in-appr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.in-appr figure { margin: 0; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.in-appr img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; border: var(--bw) solid var(--navy); background: #eee; }
+.in-appr figcaption { font-size: 13px; color: var(--soft); text-align: center; }
+.in-appr .none { width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; border: var(--bw) dashed var(--navy); display: grid; place-items: center;
+  color: var(--soft); font-size: 13px; text-align: center; padding: 6px; }
+.in-yes { --b: var(--cobalt); --f: #fff; }
+.in-no { --b: var(--tomato); --f: #fff; }
+.in-wait-photo { width: 120px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; border: var(--bw) solid var(--navy); align-self: center; }
+.in-cam .in-cam-off[hidden], .in-cam .cam-overlay[hidden] { display: none; }
+.row-btns > .btn.in-ask { flex: 1 1 100%; }

@@ -1,0 +1,1595 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2f5bea">
+<title>블록 캐릭터 공방 — 홀로그램 큐브</title>
+<!-- 홈 화면에 추가했을 때 앱처럼 (이름·아이콘). 아이콘은 tools/make_icons.py 로 만듦 -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="캐릭터 공방">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gothic+A1:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  /* 블록 장난감 디자인 (숨바꼭질 앱과 같은 색·모양): 해바라기·토마토·코발트, 크림 바탕, 남색 3px 테두리, 흐림 없는 그림자 */
+  :root {
+    --sun: #ffd23c; --tomato: #ff5a4e; --cobalt: #2f5bea; --cream: #fff7d6; --ink: #1f2a5a; --soft: #4d5888;
+    --sky: #dbe6ff; --bd: 3px solid var(--ink); --drop: 0 6px 0 var(--ink); --drop-s: 0 4px 0 var(--ink);
+    --fun: "Bagel Fat One", "Gothic A1", system-ui, sans-serif;
+    --font: "Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+  html, body { margin: 0; height: 100%; background: var(--cream); color: var(--ink);
+    font: 500 16px/1.45 var(--font); overflow: hidden; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  input { -webkit-user-select: text; user-select: text; }
+  .app { display: grid; height: 100%; height: 100dvh;
+    grid-template-columns: 116px minmax(0, 1fr) 132px; grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "top top top" "pal view tools" "bot bot bot"; }
+  header { grid-area: top; display: flex; align-items: center; gap: 12px; padding: 10px 14px 12px;
+    background: var(--cobalt); color: #fff; border-bottom: var(--bd); }
+  header h1 { font: 400 24px/1 var(--fun); margin: 0; white-space: nowrap; letter-spacing: -.01em; }
+  header input { flex: 0 1 240px; min-width: 90px; min-height: 44px; font: 800 18px var(--font); padding: 6px 12px;
+    border-radius: 10px; border: var(--bd); background: #fff; color: var(--ink); }
+  header input::placeholder { color: #8b92b8; font-weight: 700; }
+  header .spacer { flex: 1; }
+
+  /* 버튼 */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;
+    border: var(--bd); background: #fff; border-radius: 10px; padding: 6px 14px; font-size: 16px; font-weight: 800;
+    white-space: nowrap; box-shadow: var(--drop-s); text-decoration: none; color: var(--ink); }
+  .btn:active, .brick:active, .big:active, .tool:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  /* 돌기 달린 블록 버튼 (주요 버튼) */
+  .brick, .big { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 46px; margin-top: 9px; padding: 8px 18px; border: var(--bd); border-radius: 10px;
+    font: 400 19px/1.1 var(--fun); color: #fff; background: var(--tomato); box-shadow: var(--drop-s);
+    white-space: nowrap; text-decoration: none; }
+  .big { background: var(--sun); color: var(--ink); }
+  .brick::before, .brick::after, .big::before, .big::after { content: ""; position: absolute; top: -11px; width: 20px; height: 9px;
+    border: var(--bd); border-bottom: 0; border-radius: 5px 5px 0 0; background: inherit; }
+  .brick::before, .big::before { left: 12px; } .brick::after, .big::after { left: 40px; }
+  .brick.blue { background: var(--cobalt); } .brick.sun { background: var(--sun); color: var(--ink); }
+
+  /* 색 */
+  #palette { grid-area: pal; background: #fff; border-right: var(--bd);
+    padding: 12px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; overflow-y: auto; }
+  .sw { aspect-ratio: 1; min-height: 44px; border-radius: 9px; border: var(--bd); position: relative; padding: 0; }
+  .sw.on { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--tomato); transform: translateY(-2px); }
+  .sw.dark::after { content: "🌑"; position: absolute; right: 1px; bottom: -1px; font-size: 11px; }
+
+  /* 3D 화면 */
+  #view { grid-area: view; position: relative; touch-action: none; min-width: 0; min-height: 0; overflow: hidden; background: var(--sky); }
+  #view canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+  #hint { position: absolute; z-index: 2; left: 50%; top: 10px; transform: translateX(-50%); pointer-events: none;
+    background: #fff; border: var(--bd); padding: 4px 12px; border-radius: 999px; font-size: 14px; font-weight: 800;
+    white-space: nowrap; max-width: calc(100% - 140px); overflow: hidden; text-overflow: ellipsis; }
+
+  /* 도구 */
+  #tools { grid-area: tools; background: var(--sun); border-left: var(--bd);
+    padding: 12px 10px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .tool { border: var(--bd); background: #fff; border-radius: 10px; padding: 6px 4px; min-height: 52px;
+    font-size: 15px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; word-break: keep-all;
+    box-shadow: var(--drop-s); line-height: 1.15; text-align: center; }
+  .tool .ic { font-size: 24px; line-height: 1.1; }
+  .tool.on { background: var(--cobalt); color: #fff; }
+  .tool.toggle.on { background: #bfe0ff; color: var(--ink); }
+  footer { grid-area: bot; display: flex; align-items: center; gap: 10px; padding: 10px 14px 12px; flex-wrap: wrap;
+    background: var(--sun); border-top: var(--bd); }
+  #count { font-size: 14px; font-weight: 800; margin-left: auto; white-space: nowrap; }
+
+  /* 떠 있는 조종판 (옮기기·부위·움직임) */
+  .pad { position: absolute; z-index: 2; bottom: 10px; display: none; gap: 8px; padding: 12px;
+    background: #fff; border: var(--bd); border-radius: 14px; box-shadow: var(--drop-s); }
+  .pad.show { display: grid; }
+  .pad button { min-height: 44px; border: var(--bd); background: #fff; border-radius: 10px; font-size: 13px; font-weight: 800; padding: 0 6px; white-space: nowrap; }
+  .pad button.on { background: var(--sun); }
+  #movePad { right: 10px; grid-template-columns: repeat(3, 72px); }
+  #movePad .wide { grid-column: span 3; display: flex; gap: 8px; }
+  #movePad .wide button { flex: 1; }
+  #movePad .ctr { background: #bfe0ff; }
+  #partPad { left: 10px; width: min(340px, calc(100% - 20px)); grid-template-columns: repeat(3, 1fr); max-height: calc(100% - 20px); overflow-y: auto; }
+  .pad .lbl { grid-column: 1 / -1; color: var(--soft); font-size: 12.5px; font-weight: 800; margin-top: 2px; }
+  #partPad .part { display: flex; align-items: center; gap: 6px; justify-content: center; }
+  #partPad .dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 2px solid var(--ink); }
+  /* 움직임 고르기 (그림 버튼) */
+  #motionPad { left: 10px; width: min(440px, calc(100% - 20px)); grid-template-columns: repeat(3, 1fr); max-height: calc(100% - 20px); overflow-y: auto; }
+  #motionPad .ttl { grid-column: 1 / -1; font: 400 19px/1.1 var(--fun); }
+  #motionPad .mot { position: relative; min-height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 14px; white-space: normal; line-height: 1.1; }
+  #motionPad .mot .ic { font-size: 28px; line-height: 1; }
+  #motionPad .mot.on { background: var(--sun); box-shadow: inset 0 -4px 0 var(--tomato); }
+  #motionPad .mot.on::after { content: "✓"; position: absolute; top: 3px; right: 7px; font-size: 16px; font-weight: 800; color: var(--tomato); }
+  #motionNote { grid-column: 1 / -1; font-size: 13.5px; font-weight: 700; line-height: 1.4; margin: 0; }
+  #motionNote.warn { background: #ffe2df; border: 2px solid var(--tomato); border-radius: 8px; padding: 6px 8px; }
+  #motionPad .two { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #motionPad .two button.hot { background: var(--tomato); color: #fff; }
+
+  /* 폰에서만 보이는 것 */
+  .phone-only { display: none !important; }
+  .fab { position: absolute; z-index: 3; border: var(--bd); background: #fff; border-radius: 12px; box-shadow: var(--drop-s);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; line-height: 1.05; padding: 0; }
+  .fab:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  #fabUndo { left: 10px; bottom: 12px; width: 72px; height: 68px; font-size: 12px; }
+  #fabUndo .ic { font-size: 28px; }
+  #fabHome { right: 10px; top: 10px; width: 48px; height: 48px; font-size: 22px; }
+
+  #openList { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 8px 0; }
+  #openList button { border: var(--bd); background: #fff; border-radius: 10px; padding: 10px; text-align: left; box-shadow: var(--drop-s); }
+  #openList b { display: block; font-size: 17px; }
+  #openList small { color: var(--soft); }
+
+  /* 창 */
+  .modal { position: fixed; inset: 0; background: rgba(31, 42, 90, .55); display: none; align-items: center; justify-content: center; z-index: 10; padding: 12px; }
+  .modal.show { display: flex; }
+  .card { background: var(--cream); border: var(--bd); border-radius: 14px; padding: 18px; box-shadow: var(--drop);
+    width: min(560px, 100%); max-height: calc(100% - 12px); overflow-y: auto; }
+  .card h2 { margin: 0 0 12px; font: 400 23px/1.2 var(--fun); }
+  .row { display: flex; align-items: center; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+  .row label { min-width: 150px; color: var(--soft); font-weight: 800; }
+  .row input[type=text], .row input[type=number], .row select { font: inherit; padding: 6px 10px; border-radius: 10px; min-height: 40px;
+    border: var(--bd); background: #fff; color: var(--ink); width: 180px; }
+  .note { color: var(--soft); font-size: 13px; line-height: 1.5; }
+  .palEdit { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .palEdit input { width: 100%; height: 36px; border: 0; padding: 0; background: none; }
+  .actions { display: flex; gap: 10px; justify-content: flex-end; align-items: flex-end; margin-top: 16px; flex-wrap: wrap; }
+  #prevWrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #prevTabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  #prevTabs button.on { background: var(--sun); }
+  #prevCanvas { width: min(466px, 80vw, 58vh); aspect-ratio: 1; border-radius: 50%; background: #000;
+    box-shadow: 0 0 0 6px var(--ink), 0 8px 0 6px var(--ink); image-rendering: pixelated; }
+  #toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px;
+    border-radius: 12px; display: none; z-index: 30; font-size: 15px; font-weight: 700; max-width: calc(100% - 32px); text-align: center; word-break: keep-all; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; background: var(--cream); z-index: 40; }
+
+  /* 시작 틀 고르기 */
+  #tplList { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  #tplList button { border: var(--bd); background: #fff; border-radius: 12px; padding: 8px; box-shadow: var(--drop-s);
+    display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; }
+  #tplList img, #tplList .empty { width: 100%; max-width: 140px; aspect-ratio: 1; display: block; border-radius: 8px; background: var(--sky); }
+  #tplList .empty { display: grid; place-items: center; font-size: 46px; }
+  #tplList b { font: 400 18px/1.2 var(--fun); }
+  #tplList small { color: var(--soft); font-size: 12.5px; font-weight: 700; }
+  #tplWarn { margin: 0 0 10px; font-weight: 800; color: var(--tomato); }
+
+  /* 더 보기 */
+  #moreList { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #moreList .btn { min-height: 56px; white-space: normal; text-align: center; line-height: 1.2; }
+
+  /* 이름 묻기 */
+  #nameAsk { width: 100%; font: 800 24px var(--font); padding: 10px 14px; border: var(--bd); border-radius: 10px; background: #fff; color: var(--ink); }
+
+  /* 완성! 홀로그램 무대 */
+  #mDone { background: rgba(22, 17, 74, .78); }
+  .doneCard { position: relative; width: min(400px, 100%); max-height: 100%; overflow-y: auto; text-align: center;
+    background: var(--cream); border: var(--bd); border-radius: 16px; box-shadow: var(--drop); padding: 16px 16px 18px; }
+  .doneWord { font: 400 54px/1 var(--fun); color: var(--tomato); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill;
+    text-shadow: 0 4px 0 var(--ink); margin: 4px 0 10px; animation: pop .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+  @keyframes pop { from { transform: scale(.3) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  .stageRing { width: min(250px, 66vw, 38vh); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; padding: 7px;
+    background: conic-gradient(#7ff6ea, #a6b8ff, #ff8fd8, #ffd38f, #7ff6ea); border: var(--bd); box-shadow: 0 5px 0 var(--ink);
+    animation: spin 9s linear infinite; }
+  .stageIn { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+    background: #16114a radial-gradient(circle, #ffffff30 0 1px, transparent 1.5px) 0 0 / 14px 14px; animation: spin 9s linear infinite reverse; }
+  #doneCanvas { width: 100%; height: 100%; display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .doneName { font: 400 26px/1.2 var(--fun); margin-top: 12px; }
+  .doneSay { margin: 4px 0 8px; font-weight: 800; font-size: 14.5px; }
+  .doneBtns { display: grid; gap: 10px; margin-top: 6px; }
+  .doneBtns .brick { width: 100%; font-size: 22px; min-height: 56px; }
+  .doneBtns .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .doneBtns .two .btn { white-space: normal; word-break: keep-all; line-height: 1.15; font-size: 14.5px; padding: 6px 8px; }
+  @media (prefers-reduced-motion: reduce) { .stageRing, .stageIn, .doneWord { animation: none; } }
+
+  #btnCharboxMini { display: none; }
+
+  /* ---------- 폰 (세로, 좁은 화면) ---------- */
+  @media (max-width: 700px) {
+    .phone-only { display: revert !important; }
+    .fab.phone-only { display: flex !important; }
+    header #btnMore.phone-only { display: inline-flex !important; }
+    .pc-only { display: none !important; }
+    .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto;
+      grid-template-areas: "top" "view" "pal" "tools"; }
+    header { gap: 8px; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left)); }
+    header h1, header .spacer { display: none; }
+    header input { flex: 1 1 auto; width: 0; font-size: 17px; }
+    header .brick { margin-top: 9px; padding: 8px 14px; font-size: 20px; }
+    #btnMore { flex: none; width: 48px; padding: 0; font-size: 22px; margin-top: 0; }
+    #palette { display: flex; overflow-x: auto; overflow-y: hidden; gap: 9px; padding: 11px 10px 9px; border: 0; border-top: var(--bd);
+      touch-action: pan-x; scrollbar-width: none; overscroll-behavior: contain; }
+    #palette::-webkit-scrollbar { display: none; }
+    #palette .sw { flex: 0 0 44px; height: 44px; aspect-ratio: auto; }
+    #tools { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; overflow: visible;
+      padding: 8px max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      border: 0; border-top: var(--bd); }
+    .tool { min-height: 58px; font-size: 11.5px; padding: 4px 1px; }
+    .tool .ic { font-size: 22px; }
+    footer { display: none; }
+    #hint { font-size: 12.5px; top: 12px; max-width: calc(100% - 136px); white-space: pre-line; text-align: center; border-radius: 14px; line-height: 1.3; }
+    #view:has(.pad.show) #hint { display: none; }
+    /* 숨바꼭질 캐릭터함에 넣기는 폰에서 [완성!] 하나로 (2026-12-01 사용자 결정).
+       btnCharboxMini 는 같은 동작을 하는 숨은 버튼으로 남겨 둠(시험·나중을 위해) */
+    #btnCharboxMini { display: none; position: absolute; z-index: 3; right: 10px; top: 70px; min-height: 44px;
+      padding: 4px 8px; font-size: 12.5px; }
+    #view:has(.pad.show) #fabUndo { bottom: auto; top: 10px; }
+    #partPad, #motionPad { left: 8px; right: 8px; width: auto; bottom: 8px; max-height: calc(100% - 92px); padding: 10px; gap: 7px; }
+    #motionPad .mot { min-height: 64px; }
+    #movePad { right: 8px; bottom: 8px; grid-template-columns: repeat(3, 78px); }
+    .card { padding: 16px 14px; }
+    .row label { min-width: 0; width: 100%; }
+    #tplList { grid-template-columns: 1fr 1fr; gap: 10px; }
+    #toast { bottom: auto; top: 76px; }
+  }
+  @media (max-width: 700px) and (max-height: 700px) {
+    #motionPad .mot { min-height: 50px; font-size: 12.5px; }
+    #motionPad .mot .ic { font-size: 21px; }
+    #motionPad .ttl { font-size: 16px; }
+  }
+  @media (max-width: 370px) {
+    header .brick { padding: 8px 10px; font-size: 18px; }
+    .tool { font-size: 10.5px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="loading">3D 도구를 불러오는 중… (인터넷 연결 필요)</div>
+<div class="app">
+  <header>
+    <button class="btn phone-only" id="btnMore" type="button" aria-label="더 보기">☰</button>
+    <h1>🧱 블록 캐릭터 공방</h1>
+    <input id="nameKo" type="text" placeholder="캐릭터 이름" maxlength="12" enterkeyhint="done">
+    <div class="spacer"></div>
+    <button class="big pc-only" id="btnPreview">📺 큐브로 보기</button>
+    <button class="brick" id="btnDone" type="button">완성!</button>
+  </header>
+  <div id="palette"></div>
+  <div id="view"><div id="hint">빈 곳을 끌면 돌려 보기 · 두 손가락(휠)으로 크게</div>
+    <button class="btn" id="btnCharboxMini" type="button">🙈 넣기</button>
+    <button class="fab phone-only" id="fabUndo" type="button"><span class="ic">↩️</span>되돌리기</button>
+    <button class="fab phone-only" id="fabHome" type="button" aria-label="처음 보기">🎥</button>
+    <div class="pad" id="motionPad">
+      <div class="ttl">🎬 어떻게 움직일까?</div>
+      <div id="motionBig" style="display:contents"></div>
+      <p id="motionNote"></p>
+      <div class="two"><button id="btnAutoParts" type="button">🪄 자동으로 나누기</button><button id="btnToPart" type="button">🦴 부위 칠하기</button></div>
+    </div>
+    <div class="pad" id="movePad">
+      <span></span><button data-move="0,1,0">⬆ 위</button><span></span>
+      <button data-move="-1,0,0">◀ 왼</button><button class="ctr" id="btnCenter">🎯 가운데</button><button data-move="1,0,0">오른 ▶</button>
+      <span></span><button data-move="0,-1,0">⬇ 아래</button><span></span>
+      <div class="wide"><button data-move="0,0,1">🔼 앞으로</button><button data-move="0,0,-1">🔽 뒤로</button></div>
+    </div>
+    <div class="pad" id="partPad">
+      <div class="lbl">① 부위를 고르고 블록을 누르세요</div>
+      <div id="partBtns" style="display:contents"></div>
+      <div class="lbl">붓 크기</div>
+      <button data-brush="0" class="on">작게</button><button data-brush="1">중간</button><button data-brush="2">크게</button>
+      <div class="lbl">② 관절 (빼먹으면 자동으로 정해요)</div>
+      <button id="btnJoint" style="grid-column: span 2">📍 관절 찍기</button><button id="btnJointClear">자동으로</button>
+      <div class="lbl pc-only">③ 움직임 (여러 개 골라도 돼요)</div>
+      <div id="motionBtns" style="display:contents"></div>
+    </div>
+  </div>
+  <div id="tools">
+    <button class="tool on" data-tool="add"><span class="ic">➕</span>쌓기</button>
+    <button class="tool" data-tool="erase"><span class="ic">➖</span>지우기</button>
+    <button class="tool" data-tool="paint"><span class="ic">🖌️</span>칠하기</button>
+    <button class="tool" data-tool="pick"><span class="ic">💧</span>색 집기</button>
+    <button class="tool toggle on" id="btnMirror"><span class="ic">🪞</span>좌우 똑같이</button>
+    <button class="tool" data-tool="motion"><span class="ic">🎬</span>움직임</button>
+    <button class="tool pc-only" data-tool="part"><span class="ic">🦴</span>부위·동작</button>
+    <button class="tool toggle" id="btnMove"><span class="ic">🧭</span>옮기기</button>
+    <button class="tool pc-only" id="btnUndo"><span class="ic">↩️</span>되돌리기</button>
+    <button class="tool pc-only" id="btnHome"><span class="ic">🎥</span>처음 보기</button>
+  </div>
+  <footer>
+    <button class="btn" id="btnNew">🆕 새로</button>
+    <button class="btn" id="btnOpen">📂 열기</button>
+    <button class="btn" id="btnSave">💾 저장</button>
+    <button class="btn" id="btnCharbox">🙈 숨바꼭질 캐릭터함에 넣기</button>
+    <button class="btn" id="btnUncle">⚙️ 삼촌 메뉴</button>
+    <span id="count"></span>
+  </footer>
+</div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+
+<!-- 큐브로 보기 -->
+<div class="modal" id="mPreview"><div class="card">
+  <h2>📺 큐브 안에서는 이렇게 보여요</h2>
+  <div id="prevWrap">
+    <div id="prevTabs"></div>
+    <canvas id="prevCanvas" width="466" height="466"></canvas>
+    <div class="note" id="prevInfo"></div>
+    <div class="note">검은색은 큐브에서 투명해져요. 아주 어두운 색(🌑 표시)은 잘 안 보여요.</div>
+  </div>
+  <div class="actions"><button class="btn" data-close>닫기</button></div>
+</div></div>
+
+<!-- 삼촌 메뉴 -->
+<div class="modal" id="mUncle"><div class="card">
+  <h2>⚙️ 삼촌 메뉴</h2>
+  <div class="row"><label>큐브에 보일 이름 (영문)</label><input id="nameEn" type="text" maxlength="12" placeholder="MUNGCHI"></div>
+  <div class="row"><label>도감 번호</label><input id="dex" type="number" min="1" max="99" placeholder="4"></div>
+  <div class="row"><label>등급</label>
+    <select id="rarity"><option value="common">흔함</option><option value="rare">희귀</option><option value="legend">전설</option></select></div>
+  <div class="row"><label>오리지널 캐릭터</label>
+    <input id="original" type="checkbox"> <span class="note">체크 = 직접 만든 캐릭터 (공개 사이트에 올려도 됨). 기존 캐릭터를 따라 만들었으면 체크 해제</span></div>
+  <div class="row"><label>색 바꾸기</label></div>
+  <div class="palEdit" id="palEdit"></div>
+  <div class="row"><label>사진 크기 (픽셀)</label><input id="fsize" type="number" min="96" max="232" step="8" value="200"></div>
+  <div class="row"><label>저장 폴더</label><span id="dirName" class="note">아직 안 정함</span>
+    <button class="btn" id="btnPickDir">📁 바꾸기</button></div>
+  <p class="note">💾 저장 → 저장 폴더/이름.json · 📦 큐브용 파일 → 저장 폴더/holo/번호_이름.holo
+    (프로젝트의 <b>Hologram Cube\characters</b> 폴더를 고르세요. 크롬·엣지에서만 되고, 안 되면 다운로드 폴더에 저장돼요)</p>
+  <p class="note">큐브용 파일(.holo)에는 동작 묶음 3개가 들어가요: 🔄 빙글(도감) 24장 · 🎉 등장(선물 열 때) 16장 · 💤 쉬기 16장.
+    큐브 화면에는 사진을 2배로 키워 보여 줘요(200 → 400픽셀). 크기는 실물 큐브를 보고 조정해요.</p>
+  <div class="actions">
+    <button class="btn" id="btnHolo">📦 큐브용 파일 만들기</button>
+    <button class="btn" data-close>닫기</button>
+  </div>
+</div></div>
+
+<!-- 열기 (저장 폴더의 캐릭터 목록) -->
+<div class="modal" id="mOpen"><div class="card">
+  <h2>📂 어떤 캐릭터를 열까요?</h2>
+  <div id="openList"></div>
+  <p class="note" id="openNote"></p>
+  <div class="actions"><button class="btn" id="btnOpenOther">다른 파일 고르기…</button><button class="btn" data-close>닫기</button></div>
+</div></div>
+
+<!-- 확인 -->
+<div class="modal" id="mAsk"><div class="card">
+  <h2 id="askTitle"></h2>
+  <p class="note" id="askText"></p>
+  <div class="actions"><button class="btn" id="askNo">아니요</button><button class="big" id="askYes">네</button></div>
+</div></div>
+<!-- 새로: 시작 틀 고르기 -->
+<div class="modal" id="mNew"><div class="card">
+  <h2>🆕 어떤 몸으로 시작할까?</h2>
+  <p id="tplWarn"></p>
+  <div id="tplList"></div>
+  <div class="actions"><button class="btn" data-close>닫기</button></div>
+</div></div>
+
+<!-- 더 보기 (폰) -->
+<div class="modal" id="mMore"><div class="card">
+  <h2>☰ 더 보기</h2>
+  <div id="moreList">
+    <button class="btn" data-more="btnNew">🆕 새로 (시작 틀)</button>
+    <button class="btn" data-more="btnOpen">📂 열기</button>
+    <button class="btn" data-more="btnSave">💾 파일로 저장</button>
+    <button class="btn" data-more="btnPreview">📺 큐브로 보기</button>
+    <button class="btn" data-more="btnMove">🧭 통째로 옮기기</button>
+    <button class="btn" data-more="part">🦴 부위 칠하기</button>
+    <button class="btn" data-more="btnCharbox">🙈 숨바꼭질에 넣기</button>
+    <button class="btn" data-more="btnUncle">⚙️ 삼촌 메뉴</button>
+  </div>
+  <p class="note">톡 = 블록 놓기 · 한 손가락으로 끌기 = 돌려 보기 · 두 손가락 = 크게·작게, 옮겨 보기</p>
+  <div class="actions"><button class="btn" data-close>닫기</button></div>
+</div></div>
+
+<!-- 이름 묻기 -->
+<div class="modal" id="mName"><div class="card">
+  <h2>✏️ 이름을 지어 주세요</h2>
+  <input id="nameAsk" type="text" maxlength="10" placeholder="예: 뭉실이" enterkeyhint="done" autocomplete="off">
+  <p class="note">짧게, 한글도 좋아요 (10글자까지)</p>
+  <div class="actions"><button class="btn" id="nameNo">취소</button><button class="brick" id="nameYes">완성!</button></div>
+</div></div>
+
+<!-- 완성! 홀로그램 무대 -->
+<div class="modal" id="mDone"><div class="doneCard">
+  <div class="doneWord">완성!</div>
+  <div class="stageRing"><div class="stageIn"><canvas id="doneCanvas" width="250" height="250"></canvas></div></div>
+  <div class="doneName" id="doneName"></div>
+  <p class="doneSay" id="doneSay"></p>
+  <div class="doneBtns">
+    <a class="brick blue" id="btnGoHide" href="../hide-seek/index.html">숨바꼭질 하러 가기</a>
+    <div class="two"><button class="btn" id="btnDoneFile" type="button">💾 파일로도 저장</button><button class="btn" id="btnDoneClose" type="button">🧱 계속 만들기</button></div>
+  </div>
+</div></div>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TEMPLATES } from './templates.js';
+
+THREE.ColorManagement.enabled = false;     // 색을 바꾸지 않고 그대로 씀 (큐브와 같은 색)
+
+const N = 16;                               // 작업대 16×16×16
+const DEFAULT_PALETTE = ["#232840", "#7ff3ff", "#ffffff", "#ff9fb3", "#ffd23f", "#ff8a3d",
+  "#a0612f", "#6e3f1c", "#f2d3a0", "#ff4d5e", "#d1283f", "#5ad16a",
+  "#3a8bff", "#a46bff", "#9aa3b5", "#2fd3b0"];
+const AMB = 0.42, DIR = 0.58, LEVELS = 8;   // 빛: 기본 밝기 + 비추는 빛, 밝기 단계 수
+const LIGHT_DIR = new THREE.Vector3(-0.45, 0.7, 0.55).normalize();   // 왼쪽 위 앞에서 비춤
+const STORE_KEY = 'holocube-maker-v1';
+
+// 부위 (번호는 파일에 저장되므로 바꾸지 않기). sided = 왼쪽/오른쪽이 따로 움직임
+const PARTS = [
+  { name: '몸통', color: '#8a93b0' },
+  { name: '머리', color: '#ffd23f' },
+  { name: '팔', color: '#3a8bff', sided: true },
+  { name: '다리', color: '#5ad16a', sided: true },
+  { name: '꼬리', color: '#ff8a3d' },
+  { name: '날개', color: '#a46bff', sided: true },
+];
+const MOTIONS = [
+  { id: 'wave', name: '👋 손 흔들기' }, { id: 'walk', name: '🚶 걷기' }, { id: 'jump', name: '⬆️ 점프' },
+  { id: 'nod', name: '🙂 끄덕끄덕' }, { id: 'flap', name: '🕊️ 날개 퍼덕' }, { id: 'wag', name: '〰️ 꼬리 살랑' },
+];
+// 큐브용 파일 동작 묶음: id(큐브가 고르는 번호), 장수, 초당 장수, 한 바퀴 회전 여부, 동작 반복 수
+const CLIPS = [
+  { id: 0, key: 'spin', name: '🔄 빙글 (도감)', frames: 24, fps: 12, spin: true, cycles: 2 },
+  { id: 1, key: 'appear', name: '🎉 등장 (선물)', frames: 16, fps: 12, spin: false, cycles: 1, jump: true },
+  { id: 2, key: 'idle', name: '💤 쉬기', frames: 16, fps: 8, spin: false, cycles: 1, sway: true, calm: true },
+];
+
+// ---------------- 상태 ----------------
+const doc = { name: '', nameEn: '', dex: 0, rarity: 'common', original: true,
+  palette: [...DEFAULT_PALETTE], fsize: 200, joints: {}, motions: [] };
+let vox = new Map();                        // "x,y,z" → 색 번호
+let parts = new Map();                      // "x,y,z" → 부위 번호 (몸통 0은 저장 안 함)
+let color = 4, tool = 'add', mirror = true, curPart = 1, brush = 0, jointMode = false;
+const undoStack = [];
+
+const $ = (id) => document.getElementById(id);
+const key = (x, y, z) => `${x},${y},${z}`;
+const unkey = (k) => k.split(',').map(Number);
+const inBounds = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < N && y < N && z < N;
+const isPhone = () => matchMedia('(max-width: 700px)').matches;
+const NEED = { wave: 2, walk: 3, flap: 5, wag: 4, nod: 1 };   // 움직임마다 있어야 하는 부위
+const isDark = (hex) => { const c = new THREE.Color(hex); return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b < 0.22; };
+const sideOf = (x) => (x < N / 2 ? -1 : 1);
+
+function toast(msg, ms = 2200) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = 'none'), ms);
+}
+function ask(title, text) {
+  return new Promise((res) => {
+    $('askTitle').textContent = title; $('askText').textContent = text;
+    $('mAsk').classList.add('show');
+    $('askYes').onclick = () => { $('mAsk').classList.remove('show'); res(true); };
+    $('askNo').onclick = () => { $('mAsk').classList.remove('show'); res(false); };
+  });
+}
+
+// ---------------- 블록 색칠 셰이더 (화면·큐브 파일이 같은 빛을 씀) ----------------
+// mode 0: 색 번호를 빨강 값에 기록 / 1: 밝기만(회색) / 2: 실제 색 × 밝기
+const box = new THREE.BoxGeometry(1, 1, 1);
+function voxMaterial(mode, rgb) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Vector3(...rgb) }, uMode: { value: mode },
+      uL: { value: LIGHT_DIR }, uAmb: { value: AMB }, uDir: { value: DIR } },
+    vertexShader: `varying vec3 vN;
+      void main() {
+        vN = normalize(mat3(modelViewMatrix * instanceMatrix) * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `uniform vec3 uColor; uniform int uMode; uniform vec3 uL; uniform float uAmb, uDir;
+      varying vec3 vN;
+      void main() {
+        float f = uAmb + uDir * max(dot(normalize(vN), uL), 0.0);
+        if (uMode == 0) gl_FragColor = vec4(uColor, 1.0);
+        else if (uMode == 1) gl_FragColor = vec4(vec3(f), 1.0);
+        else gl_FragColor = vec4(uColor * f, 1.0);
+      }`,
+  });
+}
+const hexRGB = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+
+// 블록 묶음 만들기 (그룹마다 InstancedMesh 하나). groupOf: 키 → 그룹 번호
+function buildGroup(groupOf, nGroups, matFor) {
+  const g = new THREE.Group();
+  const lists = Array.from({ length: nGroups }, () => []);
+  for (const k of vox.keys()) lists[groupOf(k)].push(k);
+  const m4 = new THREE.Matrix4();
+  lists.forEach((list, gi) => {
+    if (!list.length) return;
+    const mesh = new THREE.InstancedMesh(box, matFor(gi), list.length);
+    list.forEach((k, i) => { const [x, y, z] = unkey(k); mesh.setMatrixAt(i, m4.makeTranslation(x + 0.5, y + 0.5, z + 0.5)); });
+    mesh.userData.keys = list;
+    g.add(mesh);
+  });
+  return g;
+}
+
+// ---------------- 작업대 화면 ----------------
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#dbe6ff');
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 500);
+camera.position.set(N / 2 + 11, 17, N / 2 + 25);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(N / 2, 6, N / 2);
+controls.enableDamping = true;
+controls.enablePan = true; controls.screenSpacePanning = true;   // 두 손가락(마우스 오른쪽)으로 옮겨 보기
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+controls.minDistance = 8; controls.maxDistance = 70;
+controls.maxPolarAngle = Math.PI * 0.62;        // 바닥 아래로 너무 많이 돌아가지 않게
+controls.update();
+const HOME_POS = camera.position.clone(), HOME_TGT = controls.target.clone();
+// 옮겨 보다가 작업대를 잃어버리지 않게: 보는 중심이 작업대 근처를 벗어나면 되돌림
+controls.addEventListener('change', () => {
+  const t = controls.target, c = new THREE.Vector3(
+    THREE.MathUtils.clamp(t.x, -2, N + 2), THREE.MathUtils.clamp(t.y, 0, N), THREE.MathUtils.clamp(t.z, -2, N + 2));
+  if (!c.equals(t)) { const d = c.sub(t); t.add(d); camera.position.add(d); }
+});
+
+const grid = new THREE.GridHelper(N, N, 0x5b6fb8, 0x9fb1e6);
+grid.position.set(N / 2, 0, N / 2); scene.add(grid);
+const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(N, N, N)),
+  new THREE.LineBasicMaterial({ color: 0x8396d6 }));
+frame.position.set(N / 2, N / 2, N / 2); scene.add(frame);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(N, N), new THREE.MeshBasicMaterial({ visible: false }));
+ground.rotation.x = -Math.PI / 2; ground.position.set(N / 2, 0, N / 2); scene.add(ground);
+// "앞" 표시 (큐브에서 처음 보이는 쪽)
+const front = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.6, 3), new THREE.MeshBasicMaterial({ color: 0xff5a4e }));
+front.rotation.x = Math.PI / 2; front.position.set(N / 2, 0.05, N + 1.4); scene.add(front);
+// 좌우 똑같이 기준면
+const mirrorPlane = new THREE.Mesh(new THREE.PlaneGeometry(N, N),
+  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+mirrorPlane.rotation.y = Math.PI / 2; mirrorPlane.position.set(N / 2, N / 2, N / 2); scene.add(mirrorPlane);
+// 놓일 자리 미리 보기
+const ghost = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.02, 1.02),
+  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false }));
+ghost.visible = false; scene.add(ghost);
+// 관절 표시 (부위 모드에서만)
+const jointMarks = new THREE.Group(); scene.add(jointMarks);
+const jointGeo = new THREE.SphereGeometry(0.42, 16, 12);
+
+let viewMats = [], partMats = [], voxGroup = null;
+function rebuildMats() {
+  viewMats.forEach((m) => m.dispose());
+  viewMats = doc.palette.map((h) => voxMaterial(2, hexRGB(h)));
+  if (!partMats.length) partMats = PARTS.map((p) => voxMaterial(2, hexRGB(p.color)));
+}
+function rebuild() {
+  if (voxGroup) { voxGroup.children.forEach((m) => m.dispose()); scene.remove(voxGroup); }
+  voxGroup = tool === 'part'
+    ? buildGroup((k) => parts.get(k) || 0, PARTS.length, (pi) => partMats[pi])
+    : buildGroup((k) => vox.get(k), 16, (ci) => viewMats[ci]);
+  scene.add(voxGroup);
+  animJoints = null;
+  $('count').textContent = `블록 ${vox.size}개`;
+  drawJoints();
+}
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  shiftForPad();
+}
+// 폰에서 아래쪽 조종판(움직임·부위·옮기기)이 열리면 3D 그림을 조종판 높이의 절반만큼 위로 올려 가려지지 않게
+function shiftForPad() {
+  const w = view.clientWidth, h = view.clientHeight;
+  const pad = isPhone() ? document.querySelector('#view .pad.show') : null;
+  const ph = pad ? pad.offsetHeight + 8 : 0;
+  if (ph && w && h) camera.setViewOffset(w, h, 0, Math.min(ph / 2, h * 0.3), w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view);
+// 🎬 움직임 고르는 중에는 작업대의 캐릭터가 고른 움직임대로 움직임
+let animJoints = null;
+function animateGroup(g, sec) {
+  if (!g || !doc.motions.length) return;
+  if (!animJoints) animJoints = computeJoints();
+  const mats = frameMatrices(animJoints, doc.motions, (sec / 1.4) % 1, {});
+  for (const mesh of g.children) {
+    mesh.userData.keys.forEach((k, i) => mesh.setMatrixAt(i, mats.get(k)));
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+renderer.setAnimationLoop(() => {
+  controls.update();
+  if (tool === 'motion') animateGroup(voxGroup, performance.now() / 1000);
+  renderer.render(scene, camera);
+});
+
+// ---------------- 손가락·마우스로 블록 다루기 ----------------
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+function pick(ev) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = voxGroup ? ray.intersectObjects(voxGroup.children) : [];
+  if (hits.length) {
+    const h = hits[0];
+    const [x, y, z] = unkey(h.object.userData.keys[h.instanceId]);
+    const n = h.face.normal;
+    return { hit: [x, y, z], place: [x + Math.round(n.x), y + Math.round(n.y), z + Math.round(n.z)] };
+  }
+  const g = ray.intersectObject(ground);
+  if (g.length) {
+    const p = g[0].point;
+    const x = Math.floor(p.x), z = Math.floor(p.z);
+    if (inBounds(x, 0, z)) return { hit: null, place: [x, 0, z] };
+  }
+  return null;
+}
+const mx = (x) => N - 1 - x;
+
+function snapshot() { return JSON.stringify({ v: [...vox], p: [...parts], j: doc.joints, m: doc.motions, n: doc.name }); }
+function pushUndo() {
+  undoStack.push(snapshot());
+  if (undoStack.length > 100) undoStack.shift();
+}
+function setPart(k, p) { if (p) parts.set(k, p); else parts.delete(k); }
+
+function act(ev) {
+  if (tool === 'motion') { toast('지금은 움직임 보는 중이에요. 블록을 놓으려면 ➕ 쌓기를 눌러요', 2600); return; }
+  const p = pick(ev);
+  if (!p) return;
+  if (tool === 'pick') {
+    if (p.hit) { setColor(vox.get(key(...p.hit))); setTool('add'); toast('그 색을 집었어요'); }
+    return;
+  }
+  if (tool === 'part') {
+    if (!p.hit) return;
+    if (jointMode) { setJoint(p.hit); return; }
+    paintPart(p.hit); return;
+  }
+  const targets = [];
+  if (tool === 'add') {
+    const [x, y, z] = p.place;
+    if (!inBounds(x, y, z)) { toast('작업대 밖이에요'); return; }
+    targets.push([x, y, z]);
+    if (mirror) targets.push([mx(x), y, z]);
+    if (targets.every((t) => vox.has(key(...t)))) return;
+    pushUndo();
+    const from = p.hit ? parts.get(key(...p.hit)) || 0 : 0;    // 팔 위에 쌓으면 팔
+    targets.forEach((t) => { const k = key(...t); if (!vox.has(k)) { vox.set(k, color); setPart(k, from); } });
+  } else if (p.hit) {
+    const [x, y, z] = p.hit;
+    targets.push([x, y, z]);
+    if (mirror && mx(x) !== x) targets.push([mx(x), y, z]);
+    pushUndo();
+    for (const t of targets) {
+      const k = key(...t);
+      if (tool === 'erase') { vox.delete(k); parts.delete(k); }
+      else if (tool === 'paint' && vox.has(k)) vox.set(k, color);
+    }
+  } else return;
+  rebuild(); autosave();
+}
+
+// 부위 칠하기 (붓 크기만큼, 좌우 똑같이)
+function paintPart([x, y, z]) {
+  const r = brush, centers = [[x, y, z]];
+  if (mirror && mx(x) !== x) centers.push([mx(x), y, z]);
+  pushUndo();
+  let n = 0;
+  for (const [cx, cy, cz] of centers)
+    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) {
+      const k = key(cx + dx, cy + dy, cz + dz);
+      if (vox.has(k)) { setPart(k, curPart); n++; }
+    }
+  if (n) { rebuild(); autosave(); }
+}
+function setJoint([x, y, z]) {
+  if (!curPart) { toast('몸통은 관절이 없어요. 다른 부위를 고르세요'); return; }
+  pushUndo();
+  doc.joints[curPart] = [x, y, z];
+  jointMode = false; $('btnJoint').classList.remove('on');
+  toast(`${PARTS[curPart].name} 관절을 찍었어요`); drawJoints(); autosave();
+}
+
+// 톡(짧게 누르고 거의 안 움직임) = 지금 도구 쓰기 / 끌기 = 돌려 보기 / 두 손가락 = 크게·옮기기
+// 한 번이라도 손가락이 두 개 닿았거나, 많이 움직였거나, 오래 눌렀으면 블록을 놓지 않음
+const TAP_MOVE = { mouse: 6, touch: 12, pen: 10 }, TAP_MS = 650;
+const active = new Map();
+let gest = null;          // { id, x, y, t, multi, moved, kind }
+const cv = renderer.domElement;
+cv.addEventListener('pointerdown', (e) => {
+  if (e.isPrimary) { active.clear(); gest = null; }    // 첫 손가락(또는 마우스)이면 새로 시작
+  active.set(e.pointerId, true);
+  if (active.size === 1 && !gest) gest = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), multi: false, moved: false,
+    kind: e.pointerType, button: e.button };
+  else if (gest) gest.multi = true;
+});
+function endPointer(e, cancel) {
+  active.delete(e.pointerId);
+  if (gest && e.pointerId === gest.id) {
+    const lim = TAP_MOVE[gest.kind] || 10;
+    const isTap = !cancel && !gest.multi && !gest.moved && gest.button === 0 &&
+      Math.hypot(e.clientX - gest.x, e.clientY - gest.y) < lim && performance.now() - gest.t < TAP_MS;
+    if (isTap) act(e);
+    gest.done = true;
+  } else if (gest) gest.multi = true;
+  if (!active.size) gest = null;
+}
+cv.addEventListener('pointerup', (e) => endPointer(e, false));
+cv.addEventListener('pointercancel', (e) => endPointer(e, true));
+cv.addEventListener('pointermove', (e) => {
+  if (gest && e.pointerId === gest.id && Math.hypot(e.clientX - gest.x, e.clientY - gest.y) >= (TAP_MOVE[gest.kind] || 10)) gest.moved = true;
+  if (e.pointerType !== 'mouse' || e.buttons || tool === 'motion') { ghost.visible = false; return; }
+  const p = pick(e);
+  const at = !p ? null : tool === 'add' ? p.place : p.hit;
+  if (at && inBounds(...at)) {
+    const s = tool === 'part' && !jointMode ? 1 + brush * 2 : 1;
+    ghost.scale.setScalar(s);
+    ghost.position.set(at[0] + 0.5, at[1] + 0.5, at[2] + 0.5);
+    ghost.material.color.set(tool === 'erase' ? '#ff4d5e' : tool === 'pick' ? '#ffffff'
+      : tool === 'part' ? (jointMode ? '#ffffff' : PARTS[curPart].color) : doc.palette[color]);
+    ghost.visible = true;
+  } else ghost.visible = false;
+});
+cv.addEventListener('pointerleave', () => (ghost.visible = false));
+
+// ---------------- 색·도구 버튼 ----------------
+function drawPalette() {
+  const el = $('palette'); el.innerHTML = '';
+  doc.palette.forEach((h, i) => {
+    const b = document.createElement('button');
+    b.className = 'sw' + (i === color ? ' on' : '') + (isDark(h) ? ' dark' : '');
+    b.style.background = h; b.title = isDark(h) ? '아주 어두운 색: 큐브에서 잘 안 보여요' : '';
+    b.onclick = () => { setColor(i); if (tool !== 'add' && tool !== 'paint') setTool('add'); };
+    el.appendChild(b);
+  });
+  const pe = $('palEdit'); pe.innerHTML = '';
+  doc.palette.forEach((h, i) => {
+    const inp = document.createElement('input'); inp.type = 'color'; inp.value = h;
+    inp.oninput = () => { doc.palette[i] = inp.value; rebuildMats(); rebuild(); drawPalette(); autosave(); };
+    pe.appendChild(inp);
+  });
+}
+function setColor(i) { color = i; drawPalette(); }
+function hintText() {
+  if (tool === 'part') return '부위 모드: 블록이 부위 색으로 보여요';
+  if (tool === 'motion') return '🎬 움직임 미리 보기';
+  return isPhone() ? '톡 = 놓기 · 끌기 = 돌리기\n두 손가락 = 크게·옮기기' : '빈 곳을 끌면 돌려 보기 · 두 손가락(휠)으로 크게';
+}
+function setTool(t) {
+  const wasPart = tool === 'part', wasMotion = tool === 'motion';
+  tool = t;
+  document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === t));
+  $('partPad').classList.toggle('show', t === 'part');
+  $('motionPad').classList.toggle('show', t === 'motion');
+  if (t === 'part' || t === 'motion') { $('movePad').classList.remove('show'); $('btnMove').classList.remove('on'); }
+  if (t !== 'part') { jointMode = false; $('btnJoint').classList.remove('on'); }
+  if (t === 'motion') drawMotionPad();
+  mirrorPlane.visible = mirror && t !== 'motion';
+  $('hint').textContent = hintText();
+  shiftForPad();
+  if (wasPart !== (t === 'part') || (wasMotion && t !== 'motion')) rebuild();
+}
+document.querySelectorAll('[data-tool]').forEach((b) => (b.onclick = () => setTool(b.dataset.tool)));
+$('btnMirror').onclick = () => {
+  mirror = !mirror; $('btnMirror').classList.toggle('on', mirror); mirrorPlane.visible = mirror;
+  toast(mirror ? '좌우 똑같이 켜짐' : '좌우 똑같이 꺼짐');
+};
+function undo() {
+  if (!undoStack.length) { toast('더 되돌릴 게 없어요'); return; }
+  const s = JSON.parse(undoStack.pop());
+  vox = new Map(s.v); parts = new Map(s.p); doc.joints = s.j || {};
+  if (s.m) doc.motions = s.m;
+  if (s.n !== undefined && s.n !== doc.name) { doc.name = s.n; syncFields(); }
+  rebuild(); drawPartPad(); drawMotionPad(); autosave();
+}
+$('btnUndo').onclick = undo;
+$('fabUndo').onclick = undo;
+// 처음 보기: 세로로 긴 폰 화면에서는 작업대가 다 보이게 조금 더 멀리서
+function goHome() {
+  const a = camera.aspect, k = a < 1 ? Math.min(1.7, 0.95 / a) : 1;
+  controls.target.copy(HOME_TGT);
+  camera.position.copy(HOME_POS).sub(HOME_TGT).multiplyScalar(k).add(HOME_TGT);
+  controls.update();
+}
+$('btnHome').onclick = goHome;
+$('fabHome').onclick = () => $('btnHome').click();
+addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } });
+
+// 부위 조종판
+function drawPartPad() {
+  const pb = $('partBtns'); pb.innerHTML = '';
+  PARTS.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.className = 'part' + (i === curPart ? ' on' : '');
+    b.innerHTML = `<span class="dot" style="background:${p.color}"></span>${p.name}`;
+    b.onclick = () => { curPart = i; drawPartPad(); };
+    pb.appendChild(b);
+  });
+  const mb = $('motionBtns'); mb.innerHTML = '';
+  MOTIONS.forEach((m) => {
+    const b = document.createElement('button');
+    b.textContent = m.name;
+    b.className = 'pc-only' + (doc.motions.includes(m.id) ? ' on' : '');   // 폰에서는 🎬 움직임에서 고름
+    b.onclick = () => {
+      toggleMotion(m.id);
+      const need = NEED[m.id];
+      if (need && doc.motions.includes(m.id) && ![...parts.values()].includes(need))
+        toast(`'${PARTS[need].name}' 부위를 칠해야 움직여요`, 3000);
+    };
+    mb.appendChild(b);
+  });
+}
+function toggleMotion(id) {
+  doc.motions = doc.motions.includes(id) ? doc.motions.filter((x) => x !== id) : [...doc.motions, id];
+  if (!doc.motions.length) rebuild();          // 움직임을 다 끄면 제자리로
+  drawPartPad(); drawMotionPad(); autosave();
+}
+
+// 🎬 움직임 고르기: 그림 버튼을 누르기만 하면 됨. 필요한 부위가 없으면 알려 주고 자동 나누기를 권함
+function drawMotionPad() {
+  const el = $('motionBig'); el.innerHTML = '';
+  MOTIONS.forEach((m) => {
+    const [ic, ...rest] = m.name.split(' ');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mot' + (doc.motions.includes(m.id) ? ' on' : ''); b.dataset.motion = m.id;
+    b.innerHTML = '<span class="ic"></span><span></span>';
+    b.firstChild.textContent = ic; b.lastChild.textContent = rest.join(' ');
+    b.onclick = () => toggleMotion(m.id);
+    el.appendChild(b);
+  });
+  const have = new Set(parts.values());
+  const missing = [...new Set(doc.motions.filter((id) => NEED[id] && !have.has(NEED[id])).map((id) => NEED[id]))];
+  const note = $('motionNote');
+  note.classList.toggle('warn', missing.length > 0);
+  note.textContent = !vox.size ? '먼저 블록을 쌓아 주세요'
+    : missing.length ? `'${missing.map((p) => PARTS[p].name).join(', ')}' 부위가 없어서 아직 안 움직여요. 🪄 자동으로 나누기를 누르거나 🦴 부위 칠하기로 직접 칠해요`
+    : doc.motions.length ? '좋아요! 작업대에서 움직이는 모습을 볼 수 있어요 (여러 개 골라도 돼요)'
+    : '그림을 눌러 움직임을 골라요 (여러 개 골라도 돼요)';
+  $('btnAutoParts').classList.toggle('hot', missing.length > 0);
+}
+$('btnToPart').onclick = () => setTool('part');
+$('btnAutoParts').onclick = () => autoParts();
+
+// 🪄 자동으로 부위 나누기 (어림짐작): 아래쪽 갈라진 부분 = 다리, 위쪽 = 머리,
+// 가운데 높이에서 몸과 틈을 두고 옆에 있는 덩어리 = 팔(또는 날개), 뒤에 틈을 두고 있는 덩어리 = 꼬리
+function autoParts() {
+  if (!vox.size) { toast('먼저 블록을 쌓아 주세요'); return; }
+  const { mn, mxv } = bounds();
+  const H = mxv[1] - mn[1] + 1;
+  if (H < 4) { toast('너무 납작해서 자동으로 못 나눠요. 🦴 부위 칠하기로 직접 칠해 주세요', 3500); return; }
+  const at = (x, y, z) => vox.has(key(x, y, z));
+  const np = new Map();
+  // 다리: 바닥부터, 그 층이 가운데 없이 왼쪽·오른쪽으로 갈라져 있는 동안
+  let legTop = mn[1] - 1;
+  for (let y = mn[1]; y < mn[1] + Math.ceil(H / 2); y++) {
+    let l = false, r = false, c = false;
+    for (const k of vox.keys()) { const [x, yy] = unkey(k); if (yy !== y) continue; if (x === 7 || x === 8) c = true; else if (x < 7) l = true; else r = true; }
+    if (l && r && !c) legTop = y; else break;
+  }
+  // 머리: 위쪽 약 40% (다리 위 부분 기준)
+  const upper = mxv[1] - legTop;
+  const headBottom = upper >= 5 ? mxv[1] - Math.max(2, Math.round(upper * 0.4)) + 1 : mxv[1] + 1;
+  // 팔·날개: 가운데 층에서 (y,z) 줄을 x 방향으로 볼 때 덩어리가 3개 이상이면 바깥 덩어리
+  const sidePart = doc.motions.includes('flap') && !doc.motions.includes('wave') ? 5 : 2;
+  let nSide = 0, nTail = 0;
+  for (let y = legTop + 1; y < headBottom; y++) for (let z = 0; z < N; z++) {
+    const runs = []; let cur = null;
+    for (let x = 0; x < N; x++) {
+      if (at(x, y, z)) { if (!cur) runs.push(cur = [x, x]); else cur[1] = x; } else cur = null;
+    }
+    if (runs.length >= 3) for (const run of [runs[0], runs[runs.length - 1]])
+      for (let x = run[0]; x <= run[1]; x++) { np.set(key(x, y, z), sidePart); nSide++; }
+  }
+  // 꼬리: 가운데 층에서 (x,y) 줄을 z 방향으로 볼 때 덩어리가 2개 이상이면 맨 뒤 덩어리
+  for (let y = legTop + 1; y < headBottom; y++) for (let x = 0; x < N; x++) {
+    const runs = []; let cur = null;
+    for (let z = 0; z < N; z++) {
+      if (at(x, y, z)) { if (!cur) runs.push(cur = [z, z]); else cur[1] = z; } else cur = null;
+    }
+    if (runs.length >= 2) for (let z = runs[0][0]; z <= runs[0][1]; z++) if (!np.has(key(x, y, z))) { np.set(key(x, y, z), 4); nTail++; }
+  }
+  for (const k of vox.keys()) {
+    const [, y] = unkey(k);
+    if (y <= legTop) np.set(k, 3);
+    else if (y >= headBottom) np.set(k, 1);
+  }
+  pushUndo();
+  parts = new Map([...np].filter(([, p]) => p > 0));
+  doc.joints = {};
+  rebuild(); drawPartPad(); drawMotionPad(); autosave();
+  const found = [legTop >= mn[1] && '다리', headBottom <= mxv[1] && '머리', nSide && PARTS[sidePart].name, nTail && '꼬리'].filter(Boolean);
+  toast(found.length ? `자동으로 나눴어요: ${found.join(', ')}. 이상하면 ↩️ 되돌리기` : '자동으로 나눌 곳을 못 찾았어요. 🦴 부위 칠하기로 직접 칠해 주세요', 4000);
+}
+document.querySelectorAll('[data-brush]').forEach((b) => (b.onclick = () => {
+  brush = +b.dataset.brush;
+  document.querySelectorAll('[data-brush]').forEach((x) => x.classList.toggle('on', x === b));
+}));
+$('btnJoint').onclick = () => {
+  jointMode = !jointMode; $('btnJoint').classList.toggle('on', jointMode);
+  if (jointMode) toast(`${PARTS[curPart].name}이(가) 돌아갈 중심 블록을 누르세요 (어깨·엉덩이 등)`, 3500);
+};
+$('btnJointClear').onclick = () => {
+  if (!doc.joints[curPart]) { toast('이미 자동이에요'); return; }
+  pushUndo(); delete doc.joints[curPart]; drawJoints(); autosave(); toast(`${PARTS[curPart].name} 관절: 자동`);
+};
+
+// ---------------- 관절 계산 ----------------
+// 부위·쪽마다 관절 위치(블록 좌표). 직접 찍은 게 없으면 다른 부위와 맞닿은 블록들의 가운데
+function computeJoints() {
+  const groups = new Map();
+  for (const [k, p] of parts) {
+    const [x] = unkey(k);
+    const s = PARTS[p].sided ? sideOf(x) : 0;
+    const g = `${p},${s}`;
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(k);
+  }
+  const res = new Map();
+  for (const [g, keys] of groups) {
+    const [p, s] = g.split(',').map(Number);
+    const man = doc.joints[p];
+    if (man) {
+      let [x, y, z] = man;
+      if (s && sideOf(x) !== s) x = mx(x);
+      res.set(g, new THREE.Vector3(x + 0.5, y + 0.5, z + 0.5));
+      continue;
+    }
+    const set = new Set(keys), touch = [];
+    for (const k of keys) {
+      const [x, y, z] = unkey(k);
+      for (const [dx, dy, dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
+        const nk = key(x + dx, y + dy, z + dz);
+        if (vox.has(nk) && !set.has(nk)) { touch.push([x, y, z]); break; }
+      }
+    }
+    let pts = touch;
+    if (pts.length && (p === 2 || p === 5)) {  // 팔·날개는 닿은 곳 중 맨 위 = 어깨
+      const top = Math.max(...pts.map((v) => v[1]));
+      pts = pts.filter((v) => v[1] === top);
+    }
+    if (!pts.length) {                         // 떨어져 있으면 맨 위층
+      const top = Math.max(...keys.map((k) => unkey(k)[1]));
+      pts = keys.map(unkey).filter((v) => v[1] === top);
+    }
+    const c = pts.reduce((a, v) => a.add(new THREE.Vector3(...v)), new THREE.Vector3()).divideScalar(pts.length);
+    res.set(g, c.addScalar(0.5));
+  }
+  return res;
+}
+function drawJoints() {
+  jointMarks.clear();
+  if (tool !== 'part') return;
+  for (const [g, pos] of computeJoints()) {
+    const p = +g.split(',')[0];
+    const m = new THREE.Mesh(jointGeo, new THREE.MeshBasicMaterial({ color: doc.joints[p] ? 0xffffff : 0xff4d5e, depthTest: false }));
+    m.renderOrder = 10; m.position.copy(pos); jointMarks.add(m);
+  }
+}
+
+// ---------------- 움직임 ----------------
+// t: 0~1 (한 동작 주기). 부위·쪽마다 회전(축, 각도)과 몸 전체 높이(dy)
+const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+function pose(motions, t, clip) {
+  const rot = {}, has = (m) => motions.includes(m);
+  const S = Math.sin(2 * Math.PI * t), S2 = Math.sin(4 * Math.PI * t);
+  const calm = clip.calm ? 0.5 : 1;
+  let dy = 0;
+  const set = (p, s, axis, ang) => { rot[`${p},${s}`] = [axis, ang]; };
+  if (has('walk') && !clip.calm) {
+    for (const s of [-1, 1]) { set(3, s, AX.x, s * 0.55 * S); set(2, s, AX.x, -s * 0.45 * S); }
+    dy += 0.35 * Math.abs(S);
+  }
+  if (has('wave')) set(2, 1, AX.z, 2.0 + 0.35 * S2 * calm);              // 오른쪽(+x) 팔을 들고 흔들기
+  if (has('flap')) for (const s of [-1, 1]) set(5, s, AX.z, s * 0.6 * S2 * calm);
+  if (has('nod')) set(1, 0, AX.x, 0.28 * S * calm);
+  if (has('wag')) set(4, 0, AX.y, 0.55 * S2 * calm);
+  if ((has('jump') && !clip.calm) || clip.jump) {
+    const up = Math.max(0, S);
+    dy += 3 * up;
+    if (!has('wave') && !has('walk')) for (const s of [-1, 1]) set(2, s, AX.z, s * 0.9 * up);
+  }
+  return { rot, dy };
+}
+// 한 장면의 블록 위치 행렬들 (모델 좌표, 회전 전)
+function frameMatrices(joints, motions, t, clip) {
+  const { rot, dy } = pose(motions, t, clip);
+  const mats = new Map(), m = new THREE.Matrix4(), tmp = new THREE.Matrix4();
+  const partM = new Map();
+  for (const [g, j] of joints) {
+    const r = rot[g];
+    if (!r) continue;
+    const M = new THREE.Matrix4().makeTranslation(j.x, j.y, j.z)
+      .multiply(tmp.makeRotationAxis(r[0], r[1])).multiply(new THREE.Matrix4().makeTranslation(-j.x, -j.y, -j.z));
+    partM.set(g, M);
+  }
+  for (const k of vox.keys()) {
+    const [x, y, z] = unkey(k);
+    const p = parts.get(k) || 0;
+    const g = `${p},${PARTS[p].sided ? sideOf(x) : 0}`;
+    m.makeTranslation(x + 0.5, y + 0.5 + dy, z + 0.5);
+    const M = partM.get(g);
+    if (M) m.multiplyMatrices(new THREE.Matrix4().makeTranslation(0, dy, 0).multiply(M), new THREE.Matrix4().makeTranslation(x + 0.5, y + 0.5, z + 0.5));
+    mats.set(k, m.clone());
+  }
+  return mats;
+}
+
+// ---------------- 전체 옮기기 ----------------
+function shiftAll(dx, dy, dz) {
+  if (!vox.size) { toast('아직 블록이 없어요'); return; }
+  const nv = new Map(), np = new Map();
+  for (const [k, c] of vox) {
+    const [x, y, z] = unkey(k);
+    if (!inBounds(x + dx, y + dy, z + dz)) { toast('더 못 가요 (작업대 끝이에요)'); return; }
+    const nk = key(x + dx, y + dy, z + dz);
+    nv.set(nk, c); if (parts.has(k)) np.set(nk, parts.get(k));
+  }
+  pushUndo(); vox = nv; parts = np;
+  for (const p in doc.joints) { const j = doc.joints[p]; doc.joints[p] = [j[0] + dx, j[1] + dy, j[2] + dz]; }
+  rebuild(); autosave();
+}
+function bounds() {
+  const mn = [N, N, N], mxv = [-1, -1, -1];
+  for (const k of vox.keys()) {
+    const p = unkey(k);
+    for (let i = 0; i < 3; i++) { mn[i] = Math.min(mn[i], p[i]); mxv[i] = Math.max(mxv[i], p[i]); }
+  }
+  return { mn, mxv };
+}
+$('btnCenter').onclick = () => {
+  if (!vox.size) { toast('아직 블록이 없어요'); return; }
+  const { mn, mxv } = bounds();
+  // 좌우·앞뒤는 가운데로, 위아래는 바닥에 붙이기
+  const dx = Math.floor((N - (mxv[0] - mn[0] + 1)) / 2) - mn[0];
+  const dz = Math.floor((N - (mxv[2] - mn[2] + 1)) / 2) - mn[2];
+  const dy = -mn[1];
+  if (!dx && !dy && !dz) { toast('이미 가운데예요'); return; }
+  shiftAll(dx, dy, dz);
+  toast((mxv[0] - mn[0] + 1) % 2 ? '가운데로 옮겼어요 (너비가 홀수라 좌우가 반 칸 어긋날 수 있어요)' : '가운데로 옮겼어요', 3000);
+};
+document.querySelectorAll('[data-move]').forEach((b) => (b.onclick = () => shiftAll(...b.dataset.move.split(',').map(Number))));
+$('btnMove').onclick = () => {
+  const on = $('movePad').classList.toggle('show');
+  $('btnMove').classList.toggle('on', on);
+  if (on && (tool === 'part' || tool === 'motion')) setTool('add');
+  shiftForPad();
+};
+
+// ---------------- 저장·열기 ----------------
+function toDoc() {
+  return { format: 'holocube-voxel', version: 2, name: doc.name, nameEn: doc.nameEn, dex: doc.dex,
+    rarity: doc.rarity, original: doc.original, size: N, palette: doc.palette,
+    motions: doc.motions, joints: doc.joints,
+    voxels: [...vox].map(([k, c]) => { const p = parts.get(k); return p ? [...unkey(k), c, p] : [...unkey(k), c]; }) };
+}
+function loadDoc(d) {
+  if (d.format !== 'holocube-voxel' || !Array.isArray(d.voxels)) throw new Error('블록 캐릭터 파일이 아니에요');
+  doc.name = d.name || ''; doc.nameEn = d.nameEn || ''; doc.dex = d.dex || 0;
+  doc.rarity = d.rarity || 'common'; doc.original = d.original !== false;
+  doc.palette = (d.palette && d.palette.length === 16) ? [...d.palette] : [...DEFAULT_PALETTE];
+  doc.motions = Array.isArray(d.motions) ? d.motions.filter((m) => MOTIONS.some((x) => x.id === m)) : [];
+  doc.joints = (d.joints && typeof d.joints === 'object') ? { ...d.joints } : {};
+  vox = new Map(); parts = new Map();
+  for (const [x, y, z, c, p] of d.voxels) {
+    if (!inBounds(x, y, z) || !(c >= 0 && c < 16)) continue;
+    vox.set(key(x, y, z), c);
+    if (p > 0 && p < PARTS.length) parts.set(key(x, y, z), p);
+  }
+  undoStack.length = 0;
+  syncFields(); rebuildMats(); rebuild(); drawPalette(); drawPartPad(); drawMotionPad(); autosave();
+}
+function autosave() { try { localStorage.setItem(STORE_KEY, JSON.stringify(toDoc())); } catch (e) {} }
+function download(name, data, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const fileBase = () => (doc.nameEn || doc.name || 'character').replace(/[\\/:*?"<>|\s]+/g, '_');
+
+// 저장 폴더 (크롬·엣지: 고른 폴더에 바로 저장)
+const canFolder = 'showDirectoryPicker' in window;
+let dirHandle = null, currentFile = '';     // currentFile: 지금 열려 있는 캐릭터의 파일 이름
+const idb = (mode, fn) => new Promise((res, rej) => {
+  const r = indexedDB.open('holocube-maker', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => { const tx = r.result.transaction('kv', mode); const q = fn(tx.objectStore('kv')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); };
+  r.onerror = () => rej(r.error);
+});
+async function loadDirHandle() {
+  if (!canFolder) return;
+  try { dirHandle = (await idb('readonly', (s) => s.get('dir'))) || null; } catch (e) {}
+  showDirName();
+}
+function showDirName() { $('dirName').textContent = !canFolder ? '이 브라우저는 안 됨 (다운로드 폴더 사용)' : dirHandle ? dirHandle.name : '아직 안 정함'; }
+async function pickDir() {
+  const h = await window.showDirectoryPicker({ id: 'holocube-characters', mode: 'readwrite' });
+  if (h.name !== 'characters' && !(await ask('이 폴더가 맞나요?', `고른 폴더 이름이 "${h.name}"이에요. 보통은 Hologram Cube 안의 "characters" 폴더를 골라요.`))) return null;
+  dirHandle = h;
+  try { await idb('readwrite', (s) => s.put(h, 'dir')); } catch (e) {}
+  showDirName();
+  return h;
+}
+// 버튼을 누른 순간에 불러야 함 (크롬이 허용을 물어볼 수 있게)
+async function getDir() {
+  if (!canFolder) return null;
+  try {
+    if (dirHandle) {
+      let p = await dirHandle.queryPermission({ mode: 'readwrite' });
+      if (p !== 'granted') p = await dirHandle.requestPermission({ mode: 'readwrite' });
+      if (p === 'granted') return dirHandle;
+    }
+    return await pickDir();
+  } catch (e) { return null; }                // 창을 닫았거나 허용 안 함
+}
+async function exists(dir, name) { try { await dir.getFileHandle(name); return true; } catch (e) { return false; } }
+async function writeFile(dir, name, data) {
+  const fh = await dir.getFileHandle(name, { create: true });
+  const w = await fh.createWritable(); await w.write(data); await w.close();
+}
+$('btnPickDir').onclick = async () => { try { if (await pickDir()) toast(`저장 폴더: ${dirHandle.name}`); } catch (e) {} };
+
+$('btnSave').onclick = async () => {
+  if (!vox.size) { toast('아직 블록이 없어요'); return; }
+  if (!doc.name && !doc.nameEn) { toast('위쪽에 캐릭터 이름을 먼저 적어 주세요'); $('nameKo').focus(); return; }
+  // 폴더에서 연 캐릭터는 그 파일에 그대로, 새 캐릭터는 이름으로 새 파일
+  const name = currentFile || `${fileBase()}.json`, data = JSON.stringify(toDoc());
+  const dir = await getDir();
+  if (!dir) { download(name, data, 'application/json'); toast('다운로드 폴더에 저장했어요'); return; }
+  try {
+    if (name !== currentFile && await exists(dir, name) &&
+        !(await ask('덮어쓸까요?', `${dir.name} 폴더에 "${name}"이(가) 이미 있어요. 지금 것으로 바꿀까요?`))) return;
+    await writeFile(dir, name, data);
+    currentFile = name;
+    toast(`저장했어요: ${dir.name}\\${name}`);
+  } catch (e) { toast('저장하지 못했어요: ' + e.message, 4000); }
+};
+
+// 폴더를 못 쓰는 브라우저(폰 등): 숨바꼭질 캐릭터함의 "내가 만든" 캐릭터를 다시 열기
+async function openFromCharbox() {
+  let items = [];
+  try {
+    const box = JSON.parse(localStorage.getItem('holocube.charbox.v1') || 'null');
+    items = box && Array.isArray(box.items) ? box.items.filter((r) => r.src === 'mine' && r.code) : [];
+  } catch (e) {}
+  const list = $('openList'); list.innerHTML = '';
+  let codec = null;
+  if (items.length) { try { codec = await import('../hide-seek/js/codec.js'); } catch (e) { items = []; } }
+  for (const r of items.slice().reverse()) {
+    const b = document.createElement('button');
+    b.innerHTML = '<b></b><small></small>';
+    b.querySelector('b').textContent = r.name || '이름 없음';
+    b.querySelector('small').textContent = r.addedAt ? new Date(r.addedAt).toLocaleDateString() : '';
+    b.onclick = () => {
+      try { loadDoc(codec.decodeChar(r.code)); currentFile = ''; $('mOpen').classList.remove('show'); toast(`${r.name} 열었어요`); }
+      catch (err) { toast('열 수 없어요: ' + err.message, 3500); }
+    };
+    list.appendChild(b);
+  }
+  $('openNote').textContent = items.length ? '숨바꼭질 캐릭터함 "내가 만든"에 넣은 캐릭터예요. 고치고 다시 완성!을 누르면 바뀌어요'
+    : '아직 완성!한 캐릭터가 없어요. 파일이 있으면 "다른 파일 고르기"를 눌러요';
+  $('mOpen').classList.add('show');
+}
+async function openFromFolder() {
+  if (!canFolder || matchMedia("(pointer: coarse)").matches) { await openFromCharbox(); return; }   // 폰·태블릿
+  const dir = await getDir();
+  if (!dir) { $('fileIn').click(); return; }
+  const items = [];
+  for await (const [fname, h] of dir.entries()) {
+    if (h.kind !== 'file' || !fname.toLowerCase().endsWith('.json')) continue;
+    try {
+      const d = JSON.parse(await (await h.getFile()).text());
+      if (d.format === 'holocube-voxel') items.push({ fname, d });
+    } catch (e) {}
+  }
+  items.sort((a, b) => (a.d.dex || 999) - (b.d.dex || 999) || a.fname.localeCompare(b.fname));
+  const list = $('openList'); list.innerHTML = '';
+  for (const { fname, d } of items) {
+    const b = document.createElement('button');
+    b.innerHTML = `<b></b><small></small>`;
+    b.querySelector('b').textContent = d.name || d.nameEn || fname;
+    b.querySelector('small').textContent = `${d.dex ? 'No.' + d.dex + ' · ' : ''}블록 ${d.voxels.length}개`;
+    b.onclick = () => {
+      try { loadDoc(d); currentFile = fname; $('mOpen').classList.remove('show'); toast(`${d.name || fname} 열었어요`); }
+      catch (err) { toast('열 수 없는 파일이에요: ' + err.message, 3500); }
+    };
+    list.appendChild(b);
+  }
+  $('openNote').textContent = items.length ? `${dir.name} 폴더` : `${dir.name} 폴더에 캐릭터가 없어요`;
+  $('mOpen').classList.add('show');
+}
+$('btnOpen').onclick = openFromFolder;
+$('btnOpenOther').onclick = () => { $('mOpen').classList.remove('show'); $('fileIn').click(); };
+$('fileIn').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try { loadDoc(JSON.parse(await f.text())); currentFile = ''; toast(`${doc.name || f.name} 열었어요`); }
+  catch (err) { toast('열 수 없는 파일이에요: ' + err.message, 3500); }
+};
+// 🆕 새로: 빈 판 또는 시작 틀(기본 몸 모양) 고르기. 고른 뒤에도 ↩️ 되돌리기로 되살릴 수 있음
+let thumbR = null;
+const thumbCache = new Map();
+function templateThumb(voxels, size = 200) {
+  if (!voxels.length) return '';
+  if (!thumbR) {
+    thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    thumbR.outputColorSpace = THREE.LinearSRGBColorSpace;
+  }
+  thumbR.setSize(size, size, false);
+  const sc = new THREE.Scene(), mats = [], lists = Array.from({ length: 16 }, () => []);
+  for (const [x, y, z, c] of voxels) lists[c].push([x, y, z]);
+  const m4 = new THREE.Matrix4();
+  lists.forEach((l, ci) => {
+    if (!l.length) return;
+    const mat = voxMaterial(2, hexRGB(DEFAULT_PALETTE[ci])); mats.push(mat);
+    const mesh = new THREE.InstancedMesh(box, mat, l.length);
+    l.forEach(([x, y, z], i) => mesh.setMatrixAt(i, m4.makeTranslation(x + 0.5 - N / 2, y + 0.5, z + 0.5 - N / 2)));
+    sc.add(mesh);
+  });
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 300);
+  cam.position.set(15, 19, 38); cam.lookAt(0, 7.5, 0);
+  thumbR.render(sc, cam);
+  const url = thumbR.domElement.toDataURL('image/png');
+  sc.children.forEach((m) => m.dispose()); mats.forEach((m) => m.dispose());
+  return url;
+}
+function applyTemplate(t) {
+  const d = t.build();
+  pushUndo();
+  vox = new Map(); parts = new Map(); currentFile = '';
+  Object.assign(doc, { name: '', nameEn: '', dex: 0, rarity: 'common', original: true, joints: {}, motions: [...d.motions] });
+  if (d.voxels.length) { doc.palette = [...DEFAULT_PALETTE]; rebuildMats(); }   // 시작 틀은 기본 색표 기준
+  for (const [x, y, z, c, p] of d.voxels) { vox.set(key(x, y, z), c); if (p) parts.set(key(x, y, z), p); }
+  syncFields(); rebuild(); drawPalette(); drawPartPad(); drawMotionPad(); autosave();
+  $('btnHome').click();
+  $('mNew').classList.remove('show');
+  toast(d.voxels.length ? `${t.name}으로 시작해요. 색을 칠하고 블록을 더해 꾸며 봐요!` : '빈 판이에요. 바닥을 톡 눌러 쌓아 봐요', 3000);
+}
+$('btnNew').onclick = () => {
+  $('tplWarn').textContent = vox.size ? '지금 만든 블록은 사라져요 (↩️ 되돌리기로 되살릴 수 있어요)' : '';
+  const list = $('tplList'); list.innerHTML = '';
+  for (const t of TEMPLATES) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.tpl = t.id;
+    let url = thumbCache.get(t.id);
+    if (url === undefined) { try { url = templateThumb(t.build().voxels); } catch (e) { url = ''; } thumbCache.set(t.id, url); }
+    b.innerHTML = url ? '<img alt="">' : '<span class="empty">⬜</span>';
+    if (url) b.querySelector('img').src = url;
+    const nm = document.createElement('b'); nm.textContent = t.name;
+    const ds = document.createElement('small'); ds.textContent = t.desc;
+    b.append(nm, ds);
+    b.onclick = () => applyTemplate(t);
+    list.appendChild(b);
+  }
+  $('mNew').classList.add('show');
+};
+
+// 이름 칸·삼촌 메뉴 칸
+function syncFields() {
+  $('nameKo').value = doc.name; $('nameEn').value = doc.nameEn; $('dex').value = doc.dex || '';
+  $('rarity').value = doc.rarity; $('original').checked = doc.original; $('fsize').value = doc.fsize;
+}
+$('nameKo').oninput = (e) => { doc.name = e.target.value; autosave(); };
+$('nameEn').oninput = (e) => {
+  const v = e.target.value.toUpperCase().replace(/[^A-Z0-9 ]/g, '');
+  e.target.value = v; doc.nameEn = v; autosave();
+};
+$('dex').oninput = (e) => { doc.dex = Math.max(0, Math.min(99, parseInt(e.target.value) || 0)); autosave(); };
+$('rarity').onchange = (e) => { doc.rarity = e.target.value; autosave(); };
+$('original').onchange = (e) => { doc.original = e.target.checked; autosave(); };
+$('fsize').onchange = (e) => { doc.fsize = Math.max(96, Math.min(232, Math.round((parseInt(e.target.value) || 200) / 8) * 8)); e.target.value = doc.fsize; };
+
+// ---------------- 큐브용 파일 (.holo, 2판) ----------------
+// 자세한 구조는 character-maker/HOLO_FORMAT.md
+const RARITY = { common: 0, rare: 1, legend: 2 };
+const to565 = (r, g, b) => ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3);
+const from565 = (v) => [((v >> 11) & 31) * 255 / 31, ((v >> 5) & 63) * 255 / 63, (v & 31) * 255 / 31];
+
+function holoPalette() {
+  const pal = [0];
+  doc.palette.forEach((h) => {
+    const [r, g, b] = hexRGB(h).map((v) => v * 255);
+    for (let l = 0; l < LEVELS; l++) {
+      const m = 0.45 + 0.09 * l;
+      pal.push(to565(Math.min(255, r * m) | 0, Math.min(255, g * m) | 0, Math.min(255, b * m) | 0));
+    }
+  });
+  return pal;
+}
+// 장면 하나의 회전 각도와 동작 시각
+function clipFrame(clip, f) {
+  const u = f / clip.frames;
+  const yaw = clip.spin ? u * Math.PI * 2 : clip.sway ? 0.2 * Math.sin(2 * Math.PI * u) : 0;
+  return { yaw, t: (u * clip.cycles) % 1 };
+}
+
+let offRenderer = null;
+function makeHolo() {
+  const S = doc.fsize;
+  if (!offRenderer) { offRenderer = new THREE.WebGLRenderer({ antialias: false }); offRenderer.outputColorSpace = THREE.LinearSRGBColorSpace; }
+  const rt = new THREE.WebGLRenderTarget(S, S);
+  const joints = computeJoints();
+
+  // 모든 장면의 블록 위치를 미리 계산하고, 그 범위에 맞춰 카메라 거리를 정함 (모든 묶음 같은 크기)
+  const all = [];
+  for (const clip of CLIPS) for (let f = 0; f < clip.frames; f++) {
+    const { yaw, t } = clipFrame(clip, f);
+    all.push({ clip, yaw, mats: frameMatrices(joints, doc.motions, t, clip) });
+  }
+  const { mn, mxv } = bounds();
+  const cx = (mn[0] + mxv[0] + 1) / 2, cz = (mn[2] + mxv[2] + 1) / 2;   // 쉬는 자세 기준 가운데에서 돎
+  let rh = 0, y0 = Infinity, y1 = -Infinity;
+  const v = new THREE.Vector3();
+  for (const fr of all) for (const m of fr.mats.values()) {
+    v.setFromMatrixPosition(m);
+    rh = Math.max(rh, Math.hypot(v.x - cx, v.z - cz) + 0.87);
+    y0 = Math.min(y0, v.y - 0.87); y1 = Math.max(y1, v.y + 0.87);
+  }
+  const cy = (y0 + y1) / 2;
+  const r = Math.max(5, 1.04 * Math.max(rh, (y1 - y0) / 2));
+  const fov = 30, elev = THREE.MathUtils.degToRad(12);
+  const dist = r / Math.sin(THREE.MathUtils.degToRad(fov / 2));
+  const cam = new THREE.PerspectiveCamera(fov, 1, 0.1, 500);
+  cam.position.set(0, Math.sin(elev) * dist, Math.cos(elev) * dist); cam.lookAt(0, 0, 0);
+
+  const idMats = [], litMat = voxMaterial(1, [1, 1, 1]);
+  for (let i = 0; i < 16; i++) idMats.push(voxMaterial(0, [(i + 1) / 255, 0, 0]));
+  const sceneR = new THREE.Scene(); sceneR.background = new THREE.Color(0, 0, 0);
+  const pivot = new THREE.Group(); sceneR.add(pivot);
+  const holder = buildGroup((k) => vox.get(k), 16, (ci) => idMats[ci]);
+  holder.position.set(-cx, -cy, -cz); pivot.add(holder);
+
+  const idBuf = new Uint8Array(S * S * 4), litBuf = new Uint8Array(S * S * 4);
+  const out = CLIPS.map(() => []);
+  for (const fr of all) {
+    pivot.rotation.y = fr.yaw;
+    for (const mesh of holder.children) {
+      mesh.userData.keys.forEach((k, i) => mesh.setMatrixAt(i, fr.mats.get(k)));
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    offRenderer.setRenderTarget(rt);
+    holder.children.forEach((m) => (m.material = idMats[vox.get(m.userData.keys[0])]));
+    offRenderer.render(sceneR, cam); offRenderer.readRenderTargetPixels(rt, 0, 0, S, S, idBuf);
+    holder.children.forEach((m) => (m.material = litMat));
+    offRenderer.render(sceneR, cam); offRenderer.readRenderTargetPixels(rt, 0, 0, S, S, litBuf);
+    const idx = new Uint8Array(S * S);
+    for (let y = 0; y < S; y++) {
+      const src = (S - 1 - y) * S;                       // 아래→위로 읽히므로 뒤집기
+      for (let x = 0; x < S; x++) {
+        const p = (src + x) * 4, id = idBuf[p];
+        if (!id) continue;
+        const lv = Math.max(0, Math.min(LEVELS - 1, Math.round(((litBuf[p] / 255 - AMB) / DIR) * (LEVELS - 1))));
+        idx[y * S + x] = 1 + (id - 1) * LEVELS + lv;
+      }
+    }
+    const rle = [];
+    for (let i = 0; i < idx.length;) {
+      let n = 1; while (n < 255 && i + n < idx.length && idx[i + n] === idx[i]) n++;
+      rle.push(n, idx[i]); i += n;
+    }
+    out[CLIPS.indexOf(fr.clip)].push(Uint8Array.from(rle));
+  }
+  offRenderer.setRenderTarget(null);
+  rt.dispose(); idMats.forEach((m) => m.dispose()); litMat.dispose(); holder.children.forEach((m) => m.dispose());
+
+  const pal = holoPalette();
+  const head = 30 + pal.length * 2 + CLIPS.length * 4;
+  const total = head + out.flat().reduce((s, b) => s + 4 + b.length, 0);
+  const buf = new ArrayBuffer(total), dv = new DataView(buf), u8 = new Uint8Array(buf);
+  u8.set([72, 79, 76, 79], 0); dv.setUint8(4, 2); dv.setUint8(5, CLIPS.length);
+  dv.setUint16(6, S, true); dv.setUint16(8, S, true);
+  dv.setUint8(10, doc.dex | 0); dv.setUint8(11, RARITY[doc.rarity] || 0);
+  const nm = (doc.nameEn || 'NONAME').slice(0, 15);
+  for (let i = 0; i < nm.length; i++) u8[12 + i] = nm.charCodeAt(i);
+  dv.setUint16(28, pal.length, true);
+  pal.forEach((c, i) => dv.setUint16(30 + i * 2, c, true));
+  let o = 30 + pal.length * 2;
+  CLIPS.forEach((c) => { dv.setUint8(o, c.id); dv.setUint8(o + 1, c.frames); dv.setUint8(o + 2, c.fps); dv.setUint8(o + 3, 1); o += 4; });
+  for (const b of out.flat()) { dv.setUint32(o, b.length, true); o += 4; u8.set(b, o); o += b.length; }
+  return u8;
+}
+
+// .holo 를 다시 풀어서 큐브와 똑같이 그려 보기 (파일이 제대로 만들어졌는지 확인 겸)
+function readHolo(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  if (String.fromCharCode(...u8.slice(0, 4)) !== 'HOLO') throw new Error('HOLO 파일 아님');
+  const ver = dv.getUint8(4), nc = dv.getUint8(5), W = dv.getUint16(6, true), H = dv.getUint16(8, true);
+  let name = ''; for (let i = 12; i < 28 && u8[i]; i++) name += String.fromCharCode(u8[i]);
+  const np = dv.getUint16(28, true), pal = [];
+  for (let i = 0; i < np; i++) pal.push(from565(dv.getUint16(30 + i * 2, true)));
+  let o = 30 + np * 2;
+  const clips = [];
+  if (ver >= 2) for (let i = 0; i < nc; i++) { clips.push({ id: u8[o], frames: u8[o + 1], fps: u8[o + 2], images: [] }); o += 4; }
+  else clips.push({ id: 0, frames: nc, fps: 12, images: [] });
+  for (const c of clips) for (let f = 0; f < c.frames; f++) {
+    const len = dv.getUint32(o, true); o += 4;
+    const img = new ImageData(W, H); let px = 0;
+    for (let i = 0; i < len; i += 2) {
+      const n = u8[o + i], col = pal[u8[o + i + 1]];
+      for (let k = 0; k < n; k++, px++) { img.data.set(col, px * 4); img.data[px * 4 + 3] = 255; }
+    }
+    o += len; c.images.push(img);
+  }
+  return { W, H, name, clips };
+}
+
+let prevTimer = null, prevHolo = null;
+function playClip(ci) {
+  const h = prevHolo, c = h.clips[ci];
+  document.querySelectorAll('#prevTabs button').forEach((b, i) => b.classList.toggle('on', i === ci));
+  const cv2 = $('prevCanvas'), ctx = cv2.getContext('2d');
+  const tmp = document.createElement('canvas'); tmp.width = h.W; tmp.height = h.H;
+  const tctx = tmp.getContext('2d');
+  let f = 0;
+  clearInterval(prevTimer);
+  prevTimer = setInterval(() => {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 466, 466);
+    tctx.putImageData(c.images[f], 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(tmp, 233 - h.W, 200 - h.H, h.W * 2, h.H * 2);          // 큐브처럼 2배
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 28px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(h.name || doc.name, 233, 420);
+    f = (f + 1) % c.frames;
+  }, 1000 / c.fps);
+}
+$('btnPreview').onclick = () => {
+  if (!vox.size) { toast('블록을 먼저 쌓아 주세요'); return; }
+  const bytes = makeHolo();
+  prevHolo = readHolo(bytes);
+  const tabs = $('prevTabs'); tabs.innerHTML = '';
+  CLIPS.forEach((c, i) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = c.name; b.onclick = () => playClip(i); tabs.appendChild(b); });
+  const frames = prevHolo.clips.reduce((s, c) => s + c.frames, 0);
+  $('prevInfo').textContent = `동작: ${doc.motions.length ? doc.motions.map((m) => MOTIONS.find((x) => x.id === m).name).join(', ') : '없음 (🦴 부위·동작에서 고르기)'} · 사진 ${frames}장 · 큐브용 파일 약 ${(bytes.length / 1024).toFixed(0)}KB`;
+  playClip(0);
+  $('mPreview').classList.add('show');
+};
+$('btnHolo').onclick = async () => {
+  if (!vox.size) { toast('블록을 먼저 쌓아 주세요'); return; }
+  if (!doc.nameEn) { toast('큐브에 보일 이름(영문)을 먼저 적어 주세요'); $('nameEn').focus(); return; }
+  if (!doc.dex) { toast('도감 번호를 먼저 정해 주세요'); $('dex').focus(); return; }
+  const dir = await getDir();                 // 버튼 누른 순간에 먼저 (허용 묻기)
+  const bytes = makeHolo();
+  const fname = `${String(doc.dex).padStart(3, '0')}_${fileBase()}.holo`;
+  const kb = (bytes.length / 1024).toFixed(0);
+  if (!dir) { download(fname, bytes, 'application/octet-stream'); toast(`다운로드 폴더에 ${fname} 저장 (${kb}KB)`, 3500); return; }
+  try {
+    const sub = await dir.getDirectoryHandle('holo', { create: true });
+    await writeFile(sub, fname, bytes);
+    toast(`저장했어요: ${dir.name}\\holo\\${fname} (${kb}KB)`, 3500);
+  } catch (e) { toast('저장하지 못했어요: ' + e.message, 4000); }
+};
+document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => {
+  b.closest('.modal').classList.remove('show'); clearInterval(prevTimer);
+}));
+$('btnUncle').onclick = () => { syncFields(); $('mUncle').classList.add('show'); };
+
+// ---------------- 숨바꼭질 캐릭터함에 넣기 ----------------
+// 같은 사이트의 숨바꼭질 앱 저장소(holocube.charbox.v1)에 지금 캐릭터를 "내가 만든"으로 넣음. 같은 이름이 있으면 새것으로 바꿈
+// 폰(좁은 화면)에서는 아래 버튼 줄이 넘치지 않게 위쪽 작은 버튼(btnCharboxMini)으로 보임
+// quiet = true 면 알림 없이 결과만 돌려줌 (완성! 에서 씀)
+const addToCharbox = async (quiet = false) => {
+  if (!vox.size) { if (!quiet) toast('아직 블록이 없어요'); return { ok: false, err: '블록이 없어요' }; }
+  if (!doc.name && !doc.nameEn) { if (!quiet) { toast('위쪽에 캐릭터 이름을 먼저 적어 주세요'); $('nameKo').focus(); } return { ok: false, err: '이름이 없어요' }; }
+  try {
+    const codec = await import('../hide-seek/js/codec.js');     // 숨바꼭질 앱과 같은 압축 방법
+    const d = toDoc(), code = codec.encodeChar(d), ck = codec.charKey(code);
+    const name = d.name || d.nameEn;
+    const BOX_KEY = 'holocube.charbox.v1';
+    let box = null;
+    try { box = JSON.parse(localStorage.getItem(BOX_KEY) || 'null'); } catch (e) {}
+    const items = box && Array.isArray(box.items) ? box.items : [];
+    const same = items.findIndex((r) => r.src === 'mine' && r.name === name);
+    const rec = { key: ck, src: 'mine', name, code, addedAt: Date.now() };
+    // 같은 캐릭터(같은 key)는 "받은"에 있어도 지우고 "내가 만든" 하나만 남김 (두 줄로 저장되지 않게)
+    const rest = items.filter((r, i) => i !== same && r.key !== ck);
+    if (same >= 0) rest.splice(Math.min(same, rest.length), 0, rec); else rest.push(rec);
+    localStorage.setItem(BOX_KEY, JSON.stringify({ v: 1, items: rest }));
+    if (!quiet) toast(same >= 0 ? `숨바꼭질 캐릭터함의 "${name}"을(를) 새것으로 바꿨어요` : `숨바꼭질 캐릭터함에 "${name}"을(를) 넣었어요`, 3000);
+    return { ok: true, replaced: same >= 0, name };
+  } catch (e) { if (!quiet) toast('넣지 못했어요: ' + e.message, 4000); return { ok: false, err: e.message }; }
+};
+$('btnCharbox').onclick = () => addToCharbox();
+$('btnCharboxMini').onclick = () => addToCharbox();
+
+// ---------------- 완성! ----------------
+// (가) 숨바꼭질 캐릭터함에 넣기 (같은 이름이면 새것으로) + (나) 이 기기에 저장(자동 저장) + (다) 홀로그램 무대 연출
+function askName() {
+  return new Promise((res) => {
+    const inp = $('nameAsk');
+    inp.value = doc.name || '';
+    $('mName').classList.add('show');
+    setTimeout(() => inp.focus(), 60);
+    const done = (v) => { $('mName').classList.remove('show'); res(v); };
+    $('nameYes').onclick = () => {
+      const v = inp.value.trim();
+      if (!v) { toast('이름을 적어 주세요'); inp.focus(); return; }
+      done(v);
+    };
+    $('nameNo').onclick = () => done(null);
+    inp.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) $('nameYes').click(); };
+  });
+}
+let stageR = null, stageGroup = null;
+function startStage() {
+  const cvs = $('doneCanvas');
+  if (!stageR) {
+    stageR = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, alpha: true });
+    stageR.outputColorSpace = THREE.LinearSRGBColorSpace;
+    stageR.setPixelRatio(Math.min(devicePixelRatio, 2));
+  }
+  const size = Math.max(120, Math.round(cvs.parentElement.clientWidth || 220));
+  stageR.setSize(size, size, false);
+  const sc = new THREE.Scene(), pivot = new THREE.Group(); sc.add(pivot);
+  stageGroup = buildGroup((k) => vox.get(k), 16, (ci) => viewMats[ci]);
+  const { mn, mxv } = bounds();
+  const cx = (mn[0] + mxv[0] + 1) / 2, cy = (mn[1] + mxv[1] + 1) / 2, cz = (mn[2] + mxv[2] + 1) / 2;
+  stageGroup.position.set(-cx, -cy, -cz); pivot.add(stageGroup);
+  const r = Math.max(4.5, Math.hypot(mxv[0] - mn[0] + 1, mxv[1] - mn[1] + 1) / 2 + 1.5) * 1.12;
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 500);
+  const dist = r / Math.sin(THREE.MathUtils.degToRad(15)), el = THREE.MathUtils.degToRad(10);
+  cam.position.set(0, Math.sin(el) * dist, Math.cos(el) * dist); cam.lookAt(0, 0, 0);
+  const joints = computeJoints(), t0 = performance.now();
+  stageR.setAnimationLoop(() => {
+    const sec = (performance.now() - t0) / 1000;
+    pivot.rotation.y = sec * 1.5;
+    if (doc.motions.length) {
+      const mats = frameMatrices(joints, doc.motions, (sec / 1.3) % 1, {});
+      for (const mesh of stageGroup.children) {
+        mesh.userData.keys.forEach((k, i) => mesh.setMatrixAt(i, mats.get(k)));
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    }
+    stageR.render(sc, cam);
+  });
+}
+function stopStage() {
+  if (stageR) stageR.setAnimationLoop(null);
+  if (stageGroup) { stageGroup.children.forEach((m) => m.dispose()); stageGroup = null; }
+}
+async function finish() {
+  if (!vox.size) { toast('블록을 먼저 쌓아 주세요'); return; }
+  if (!(doc.name || '').trim() && !doc.nameEn) {
+    const n = await askName();
+    if (!n) return;
+    doc.name = n; syncFields();
+  }
+  autosave();                                  // 이 기기 안에 저장 (다시 열면 그대로)
+  const r = await addToCharbox(true);
+  $('doneName').textContent = doc.name || doc.nameEn;
+  $('doneSay').textContent = r.ok
+    ? (r.replaced ? '숨바꼭질 캐릭터함의 같은 이름 캐릭터를 새것으로 바꿨어요' : '숨바꼭질 캐릭터함 "내가 만든"에 들어갔어요') + ' · 이 기기에도 저장했어요'
+    : '이 기기에는 저장했지만 캐릭터함에는 못 넣었어요: ' + r.err;
+  $('mDone').classList.add('show');
+  startStage();
+}
+$('btnDone').onclick = finish;
+$('btnDoneClose').onclick = () => { stopStage(); $('mDone').classList.remove('show'); };
+$('btnDoneFile').onclick = () => $('btnSave').click();
+$('btnGoHide').addEventListener('click', () => { stopStage(); autosave(); });
+
+// ---------------- 폰: 더 보기 ----------------
+$('btnMore').onclick = () => $('mMore').classList.add('show');
+document.querySelectorAll('[data-more]').forEach((b) => (b.onclick = () => {
+  $('mMore').classList.remove('show');
+  const t = b.dataset.more;
+  if (t === 'part') setTool('part'); else $(t).click();
+}));
+// 아이폰 사파리: 두 손가락으로 화면 전체가 확대되지 않게
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => { if (e.target.closest('#view')) e.preventDefault(); });
+matchMedia('(max-width: 700px)').addEventListener('change', () => { $('hint').textContent = hintText(); });
+
+// ---------------- 시작 ----------------
+rebuildMats();
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+  if (saved) loadDoc(saved);
+} catch (e) {}
+syncFields(); rebuild(); drawPalette(); drawPartPad(); drawMotionPad(); resize(); goHome();
+$('hint').textContent = hintText();
+loadDirHandle();
+$('loading').remove();
+</script>
+</body>
+</html>

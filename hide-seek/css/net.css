@@ -1,0 +1,73 @@
+/* 게임 방 화면 전용 모양 (net.js 가 스스로 붙임). 이름은 모두 net- 로 시작. 블록 장난감 모양 (색 이름은 app.css) */
+.net-body { display: flex; flex-direction: column; gap: 14px; }
+.net-code-card { display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--sun); }
+.net-code-card > .muted { color: var(--navy); font-weight: 800; }
+.net-code-card .room-code { color: var(--navy); background: #fff; border: var(--bw) solid var(--navy); border-radius: 10px; padding: 4px 14px 2px;
+  box-shadow: inset 0 -5px 0 rgba(31, 42, 90, .12); max-width: 100%; }
+.net-code-card .row-btns { width: 100%; }
+.net-link { width: 100%; font-size: 13px; font-weight: 700; color: var(--navy); background: #fff; border: 2px solid var(--navy); border-radius: 8px; padding: 6px 10px;
+  word-break: break-all; user-select: all; -webkit-user-select: all; text-align: center; }
+.net-conn { font-size: 13px; font-weight: 800; color: var(--cobalt); }
+.net-code-card .net-conn { background: #fff; border: 2px solid var(--navy); border-radius: 6px; padding: 1px 8px; }
+.net-conn[data-s="연결 중"] { color: var(--soft); }
+.net-conn[data-s="끊김"] { color: var(--heart-ink); }
+.net-code-input { text-align: center; letter-spacing: .25em; text-transform: uppercase; font-size: 34px; padding: 10px; }
+.net-code-input::placeholder { color: #b9b38f; }
+.net-msg { margin: 0; min-height: 1.4em; color: var(--heart-ink); font-weight: 800; text-align: center; }
+.net-msg:empty { display: none; }
+
+.net-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.net-row > span { color: var(--soft); font-weight: 800; }
+.net-row > b { font-family: var(--font-fun); font-weight: 400; font-size: 22px; }
+.net-rules { display: flex; flex-direction: column; gap: 8px; }
+.net-range { width: 100%; height: 44px; accent-color: var(--tomato); }
+.net-scale { display: flex; justify-content: space-between; margin-top: -8px; }
+.net-time-val { color: var(--heart-ink); }
+.net-pub { margin: 6px 0 0; }
+.net-pub:empty { display: none; }
+
+.net-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.net-thumb { width: 64px; height: 64px; object-fit: contain; border-radius: 8px; border: 2.5px solid var(--navy);
+  background: var(--grass2) radial-gradient(circle, rgba(31, 42, 90, .12) 0 2px, transparent 2.5px) 0 0 / 14px 14px; }
+.net-thumbs:empty { display: none; }
+
+.net-players { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.net-player { background: var(--seek2); color: var(--ink); border: 2.5px solid var(--navy); border-radius: 7px; padding: 4px 12px; font-weight: 800; }
+.net-player.me { background: var(--cobalt); color: #fff; }
+.net-empty { margin: 8px 0 0; }
+.net-wait::after { content: ''; display: inline-block; width: 1.2em; text-align: left; animation: net-dots 1.4s steps(4) infinite; }
+@keyframes net-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+
+.net-h { font-size: 22px; margin: 4px 0 0; }
+.net-items { display: flex; flex-direction: column; gap: 8px; }
+.net-item { display: flex; align-items: center; gap: 10px; background: var(--panel); border: var(--bw) solid var(--navy); border-radius: 10px; padding: 6px 10px; }
+.net-item .net-thumb { width: 48px; height: 48px; flex: none; }
+.net-item-t { flex: 1; display: flex; flex-direction: column; line-height: 1.3; }
+.net-item-t b { font-family: var(--font-fun); font-weight: 400; font-size: 19px; }
+.net-item-s { font-weight: 800; color: var(--soft); font-size: 15px; text-align: right; }
+.net-item.found { background: var(--seek2); }
+.net-item.found .net-item-s { color: var(--cobalt); }
+
+.net-reqs { display: flex; flex-direction: column; gap: 12px; }
+.net-reqs:empty { display: none; }
+.net-req { border: 4px solid var(--navy); background: #fff3c4; box-shadow: 0 6px 0 var(--tomato); display: flex; flex-direction: column; gap: 8px; }
+.net-req-t { margin: 0; font-weight: 800; font-size: 18px; }
+.net-req-photo { width: 100%; max-height: 260px; object-fit: contain; border-radius: 8px; border: 2.5px solid var(--navy); background: #000; }
+
+.net-rank { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.net-rank li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: var(--cream); border: 2.5px solid var(--navy); }
+.net-rank li > span:first-child:not(.net-medal) { flex: 1; font-weight: 800; }
+.net-rank.big li { font-size: 19px; }
+.net-rank-name { flex: 1; font-weight: 800; }
+/* 순위 = 숫자 블록 (1등 노랑 · 2등 연한 남색 · 3등 살구) */
+.net-medal { flex: none; min-width: 46px; height: 34px; display: grid; place-items: center; padding: 0 4px; border-radius: 6px;
+  font-family: var(--font-fun); font-size: 16px; color: var(--navy); background: #fff; border: 2.5px solid var(--navy); box-shadow: 0 3px 0 var(--navy); }
+.net-medal[data-rank="1"] { background: var(--sun); }
+.net-medal[data-rank="2"] { background: #dfe5ff; }
+.net-medal[data-rank="3"] { background: #ffc9a3; }
+.net-medal[data-rank=""] { border-color: transparent; box-shadow: none; background: none; }
+.net-rank-row.me { background: var(--seek2); }
+.net-rank b { font-family: var(--font-fun); font-weight: 400; font-size: 22px; }
+.net-next { background: var(--hide2); font-weight: 800; }
+.scr-result #endReason { font-family: var(--font-fun); font-weight: 400; font-size: 30px; color: var(--tomato); -webkit-text-stroke: 1.5px var(--navy);
+  paint-order: stroke fill; text-shadow: 0 3px 0 var(--navy); }

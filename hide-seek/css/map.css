@@ -1,0 +1,63 @@
+/* 지도 공용 모양 (map.js · watchmap.js). 이름 앞에 map- . 블록 장난감 모양 (app.css 색 이름을 씀) */
+
+/* 미터 격자 canvas (지도 그림 위, 핀 아래) */
+.map-grid { position: absolute; left: 0; top: 0; pointer-events: none; }
+
+/* 왼쪽 아래 "한 칸 = 1m" + [격자] 버튼 */
+.map-grid-label { display: flex; align-items: center; gap: 6px; background: #fff; border: 2.5px solid var(--navy, #1f2a5a); border-radius: 6px;
+  padding: 3px 9px 3px 3px; font: 800 13px/1.2 var(--font, sans-serif); color: var(--navy, #1f2a5a); box-shadow: 0 3px 0 var(--navy, #1f2a5a); }
+.map-grid-label.off { padding-right: 3px; }
+.map-grid-btn { min-height: 34px; min-width: 44px; border: 2px solid var(--navy, #1f2a5a); background: #fff; border-radius: 5px; padding: 3px 8px;
+  font: inherit; color: var(--navy, #1f2a5a); }
+.map-grid-btn.on { background: var(--sun, #ffd23c); }
+/* 지도 위 작은 버튼은 손가락 영역을 넓혀 둠 (보이는 크기는 그대로) */
+.map-grid-btn, .map-switch-btn { position: relative; }
+.map-grid-btn::after, .map-switch-btn::after { content: ''; position: absolute; inset: -6px -2px; }
+
+/* 오른쪽 위 [위성] [일반] */
+.leaflet-container .leaflet-bar.map-switch { display: flex; overflow: hidden; background: #fff; border: 2.5px solid var(--navy, #1f2a5a); border-radius: 6px;
+  box-shadow: 0 3px 0 var(--navy, #1f2a5a); }
+.leaflet-container .map-switch.map-switch-off { display: none; }
+.map-switch-btn { min-height: 38px; border: 0; background: #fff; padding: 6px 12px; font: 800 14px/1.2 var(--font, sans-serif); color: var(--navy, #1f2a5a); }
+.map-switch-btn + .map-switch-btn { border-left: 2.5px solid var(--navy, #1f2a5a); }
+.map-switch-btn.on { background: var(--navy, #1f2a5a); color: #fff; }
+
+/* Leaflet 기본 확대·축소 버튼도 블록으로 */
+.od-map .leaflet-bar:not(.map-switch), .map-watch .leaflet-bar:not(.map-switch) { border: 2.5px solid var(--navy, #1f2a5a); border-radius: 6px; box-shadow: 0 3px 0 var(--navy, #1f2a5a); }
+.leaflet-container.od-map .leaflet-bar a, .leaflet-container.map-watch .leaflet-bar a { color: var(--navy, #1f2a5a); width: 36px; height: 36px; line-height: 34px; font-weight: 800; }
+
+/* ---------- 지켜보기 지도 ---------- */
+.map-watch { width: 100%; height: 46dvh; min-height: 260px; border-radius: 12px; overflow: hidden; border: 3px solid var(--navy, #1f2a5a);
+  box-shadow: 0 4px 0 var(--navy, #1f2a5a); background: var(--grass2, #fff0b0); z-index: 0; flex: none; }
+.map-watch-sec { display: flex; flex-direction: column; gap: 10px; }
+.map-watch-fail { display: grid; place-items: center; text-align: center; padding: 16px; color: var(--soft, #464f80); font-weight: 800; }
+.map-watch-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.map-watch-note { margin: 0; }
+.map-watch-note:empty { display: none; }
+
+/* 아이 표시 (Leaflet divIcon): 네모 블록 + 위에 이름표 */
+.map-kid { position: relative; width: 0; height: 0; }
+.map-kid-dot { position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 4px; border: 3px solid var(--navy, #1f2a5a);
+  background: var(--kid, #ff5a4e); box-shadow: 0 3px 0 var(--navy, #1f2a5a); }
+.map-kid-tag { position: absolute; left: 0; bottom: 16px; transform: translateX(-50%); white-space: nowrap; background: #fff; color: var(--navy, #1f2a5a);
+  border: 2.5px solid var(--navy, #1f2a5a); border-radius: 5px; padding: 1px 7px; font: 800 13px/1.4 var(--font, sans-serif);
+  box-shadow: inset 0 -4px 0 var(--kid, #ff5a4e); }
+.map-kid-age { font-weight: 500; color: var(--soft, #464f80); margin-left: 4px; }
+.map-kid.stale { opacity: .55; }
+.map-kid.stale .map-kid-dot { background: #a5a9bf; }
+
+/* 지도 아래 아이 목록 */
+.map-kids { display: flex; flex-direction: column; gap: 6px; }
+.map-kids-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14.5px; background: #fff; border: 2.5px solid var(--navy, #1f2a5a);
+  border-radius: 8px; padding: 6px 10px; }
+.map-kids-row .map-kids-dot { width: 14px; height: 14px; border-radius: 3px; border: 2px solid var(--navy, #1f2a5a); background: var(--kid, #ff5a4e); flex: none; }
+.map-kids-row.stale { color: var(--soft, #464f80); }
+.map-kids-row.stale .map-kids-dot { background: #a5a9bf; }
+.map-kids-row .map-kids-age { margin-left: auto; color: var(--soft, #464f80); }
+
+/* 지켜보기 지도의 숨긴 곳 핀: 찾은 것은 흐리게 */
+.od-pin.map-pin-found { opacity: .5; filter: grayscale(1); }
+
+/* 숨기기 화면 "지켜보기에서 아이 위치 보기" 켜기/끄기 */
+.map-watchpos-row { display: flex; align-items: center; gap: 10px; }
+.map-watchpos-row .chip-btn { flex: none; }

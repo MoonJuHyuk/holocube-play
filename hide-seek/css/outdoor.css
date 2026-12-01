@@ -1,0 +1,97 @@
+/* 야외 모드 (outdoor.js) 전용 모양. 이름 앞에 od- . 블록 장난감 모양 (색 이름은 app.css) */
+.od-off { display: none !important; }
+
+/* ---------- 숨기기 화면 ---------- */
+.od-map { width: 100%; height: 44dvh; min-height: 250px; border-radius: 12px; overflow: hidden; border: var(--bw) solid var(--navy);
+  box-shadow: 0 4px 0 var(--navy); background: var(--grass2); z-index: 0; flex: none; }
+.od-map.small { height: 58dvh; box-shadow: none; }
+.od-map-fail { display: grid; place-items: center; text-align: center; padding: 16px; color: var(--soft); font-weight: 800; }
+.od-gps { font-size: 14.5px; font-weight: 800; color: var(--soft); margin: -2px 2px 0; }
+.od-gps.bad { color: var(--heart-ink); }
+.od-charpick { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: thin; }
+.od-cp { flex: none; position: relative; display: flex; flex-direction: column; align-items: center; width: 86px; padding: 6px 4px;
+  border: var(--bw) solid var(--navy); border-radius: 10px; background: var(--panel); box-shadow: 0 4px 0 var(--navy); transition: transform .06s, box-shadow .06s; }
+.od-cp:active { transform: translateY(4px); box-shadow: none; }
+.od-cp.on { background: var(--hide2); outline: 4px solid var(--tomato); outline-offset: -1px; }
+.od-cp img { width: 56px; height: 56px; object-fit: contain; }
+.od-cp .od-cp-name { font-family: var(--font-fun); font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.od-cp .od-cp-n { position: absolute; top: 3px; right: 3px; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 5px; border: 2px solid var(--navy);
+  background: var(--tomato); color: #fff; font-size: 13px; font-weight: 800; display: grid; place-items: center; }
+.od-actions { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.od-actions .btn { width: 100%; font-size: 18px; }
+.od-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.od-sec-t { font-weight: 800; margin: 2px 0 -4px; }
+.od-items { display: flex; flex-direction: column; gap: 8px; }
+.od-item { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 10px; border: var(--bw) solid var(--navy); border-radius: 10px; background: var(--panel); }
+.od-item img { width: 42px; height: 42px; object-fit: contain; }
+.od-item .od-grow { flex: 1; line-height: 1.3; }
+.od-item .od-grow b { font-family: var(--font-fun); font-weight: 400; font-size: 18px; }
+.od-x { flex: none; width: 44px; height: 44px; border-radius: 8px; border: var(--bw) solid var(--navy); background: var(--panel); color: var(--navy);
+  font-size: 18px; font-weight: 800; box-shadow: var(--shadow-sm); }
+.od-x:active { transform: translateY(3px); box-shadow: none; }
+
+/* 지도 핀 (Leaflet divIcon): 블록 깃발 — 노란 블록 판(캐릭터) + 남색 깃대 + 토마토 받침 */
+.od-pin { position: relative; display: flex; flex-direction: column; align-items: center; }
+.od-pin-in { width: 44px; height: 44px; border-radius: 6px; background: var(--sun); border: var(--bw) solid var(--navy); display: grid; place-items: center;
+  overflow: hidden; box-shadow: 0 3px 0 var(--navy); }
+.od-pin-in img { width: 38px; height: 38px; object-fit: contain; }
+.od-pin::after { content: ''; width: 14px; height: 9px; margin-top: 0; background: linear-gradient(90deg, transparent 5px, var(--navy) 5px 9px, transparent 9px);
+  border-bottom: 3px solid var(--navy); border-radius: 0 0 2px 2px; }
+.od-pin.pending .od-pin-in { border-style: dashed; border-color: var(--cobalt); background: rgba(255, 255, 255, .9); }
+.od-pin.pending::after { background: var(--cobalt); }
+.od-pin .od-num { position: absolute; top: -8px; right: -9px; min-width: 22px; height: 22px; border-radius: 5px; background: var(--tomato); color: #fff;
+  border: 2px solid var(--navy); font: 800 13px/18px var(--font); text-align: center; padding: 0 4px; }
+
+/* ---------- 찾기 화면 ---------- */
+/* 두근두근 판 = 블록 판(돌기 무늬) */
+.od-radar { position: relative; flex: 1; min-height: 340px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; border-radius: 14px; border: var(--bw) solid var(--navy); padding: 18px 12px; overflow: hidden; box-shadow: 0 5px 0 var(--navy);
+  background: var(--cream) radial-gradient(circle, rgba(31, 42, 90, .09) 0 4px, transparent 4.5px) 0 0 / 28px 28px; }
+.od-radar.st-0 { background-color: #f4efdc; }
+.od-radar.st-2 { background-color: #fff0b0; }
+.od-radar.st-3 { background-color: #ffe2dd; }
+.od-arrow { width: 92px; height: 92px; transition: transform .25s ease-out; }
+.od-arrow svg { width: 100%; height: 100%; display: block; }
+.od-dir { position: relative; z-index: 1; max-width: 100%; font-weight: 800; font-size: 17px; line-height: 1.35; text-align: center; color: #fff; background: var(--cobalt);
+  border: var(--bw) solid var(--navy); border-radius: 8px; padding: 6px 14px; box-shadow: 3px 3px 0 var(--navy); }
+.od-dir:empty { display: none; }
+.od-radar .heart-ctrl { position: relative; z-index: 1; }
+.od-hint:empty { display: none; }
+
+/* 카메라로 잡기 */
+.od-cam { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.od-cam.od-nocam { background: linear-gradient(#9fd6ff, #d9f0ff 52%, #c9b08a 52%, #b39a74); }
+.od-char { position: absolute; top: 46%; left: 50%; width: 40%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  pointer-events: none; transition: left .12s linear, width .5s ease; z-index: 1; }
+.od-ring { position: absolute; top: 46%; left: 50%; width: 46%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  border: 4px dashed rgba(255, 255, 255, .95); pointer-events: none; transition: left .12s linear, width .5s ease; z-index: 1; }
+.od-edge { position: absolute; top: 46%; transform: translateY(-50%); z-index: 2; font-family: var(--font-fun); font-size: 19px;
+  background: #fff; color: var(--ink); border: var(--bw) solid var(--navy); padding: 7px 12px; border-radius: 9px; box-shadow: var(--shadow-sm); max-width: 46%; }
+.od-edge.left { left: 10px; }
+.od-edge.right { right: 10px; }
+.od-cam .cam-ui.bottom { flex-direction: column; align-items: center; }
+.od-cam .cam-ui.top { flex-wrap: wrap; }
+.od-cam .cam-ui.top .pill + .pill { color: var(--heart-ink) !important; }
+.od-catch { min-width: 230px; min-height: 64px; font-size: 26px; margin-top: 12px; }
+.od-catch::before { content: ''; position: absolute; top: -11px; left: 50%; margin-left: -48px; width: 24px; height: 11px; border-radius: 6px 6px 0 0;
+  background: var(--navy); box-shadow: 36px 0 0 var(--navy), 72px 0 0 var(--navy); }
+.od-catch::after { content: ''; position: absolute; top: -8px; left: 50%; margin-left: -45px; width: 18px; height: 8px; border-radius: 4px 4px 0 0;
+  background: var(--b); box-shadow: 36px 0 0 var(--b), 72px 0 0 var(--b); }
+.od-cam-msg { color: #fff; background: rgba(31, 42, 90, .88); border: 2.5px solid #fff; border-radius: 10px; padding: 8px 12px; text-align: center; font-weight: 800; font-size: 15px; max-width: 92%; }
+.od-cam-msg:empty { display: none; }
+.od-miss { position: absolute; z-index: 3; transform: translate(-50%, -120%); pointer-events: none; font-family: var(--font-fun); font-size: 22px;
+  color: #fff; -webkit-text-stroke: 1.5px var(--navy); paint-order: stroke fill; text-shadow: 0 3px 0 var(--navy); animation: od-pop .7s ease-out forwards; }
+@keyframes od-pop { from { opacity: 1; } to { opacity: 0; transform: translate(-50%, -220%); } }
+/* 잡았다! 창이 떠 있는 동안 카메라 위 캐릭터·버튼은 숨김 (홀로그램 무대에만 나옴) */
+.od-cam.od-caught .od-char, .od-cam.od-caught .od-ring, .od-cam.od-caught .cam-ui, .od-cam.od-caught .od-edge { visibility: hidden !important; }
+
+/* 돌아와! · 멈춰! */
+.block-overlay.od-fast { background-color: var(--cobalt); }
+.od-back-dir { font-family: var(--font-fun); font-size: 24px !important; background: #fff; color: var(--navy); border: var(--bw) solid var(--navy);
+  border-radius: 10px; padding: 6px 14px; text-shadow: none !important; box-shadow: 0 4px 0 var(--navy); }
+.od-back-dir:empty { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .od-arrow, .od-char, .od-ring { transition: none; }
+  .od-miss { animation-duration: 1ms; }
+}
