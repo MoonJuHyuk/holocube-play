@@ -129,6 +129,18 @@
   #fabUndo { left: 10px; bottom: 12px; width: 72px; height: 68px; font-size: 12px; }
   #fabUndo .ic { font-size: 28px; }
   #fabHome { right: 10px; top: 10px; width: 48px; height: 48px; font-size: 22px; }
+  /* 층 모드 (2026-12-02): 한 층만 보이고 그 층만 고치기 */
+  #fabLayer { right: 10px; top: 66px; width: 48px; height: 48px; font-size: 13px; }
+  #fabLayer .ic { font-size: 20px; }
+  #fabLayer.on, #btnLayer.on { background: var(--cobalt); color: #fff; }
+  #layerBox { position: absolute; z-index: 3; right: 10px; top: 50%; transform: translateY(-50%); display: none;
+    flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; background: #fff; border: var(--bd);
+    border-radius: 14px; box-shadow: var(--drop-s); }
+  #layerBox.show { display: flex; }
+  #layerBox button { width: 52px; height: 48px; border: var(--bd); border-radius: 10px; background: var(--sun); font-size: 20px; font-weight: 800; }
+  #layerBox button:disabled { opacity: .35; }
+  #layerBox b { font: 400 22px/1 var(--fun); white-space: nowrap; }
+  #layerBox small { font-size: 12px; font-weight: 800; color: var(--soft); white-space: nowrap; }
 
   #openList { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 8px 0; }
   #openList button { border: var(--bd); background: #fff; border-radius: 10px; padding: 10px; text-align: left; box-shadow: var(--drop-s); }
@@ -229,6 +241,7 @@
     #btnCharboxMini { display: none; position: absolute; z-index: 3; right: 10px; top: 70px; min-height: 44px;
       padding: 4px 8px; font-size: 12.5px; }
     #view:has(.pad.show) #fabUndo { bottom: auto; top: 10px; }
+    #view:has(.pad.show) #layerBox { top: 10px; right: 66px; transform: none; flex-direction: row; padding: 6px; }
     #partPad, #motionPad { left: 8px; right: 8px; width: auto; bottom: 8px; max-height: calc(100% - 92px); padding: 10px; gap: 7px; }
     #motionPad .mot { min-height: 64px; }
     #movePad { right: 8px; bottom: 8px; grid-template-columns: repeat(3, 78px); }
@@ -270,6 +283,13 @@
     <button class="btn" id="btnCharboxMini" type="button">🙈 넣기</button>
     <button class="fab phone-only" id="fabUndo" type="button"><span class="ic">↩️</span>되돌리기</button>
     <button class="fab phone-only" id="fabHome" type="button" aria-label="처음 보기">🎥</button>
+    <button class="fab phone-only" id="fabLayer" type="button" aria-label="층 모드"><span class="ic">🍰</span>층</button>
+    <div id="layerBox">
+      <button id="layerUp" type="button" aria-label="위층">▲</button>
+      <b id="layerNum">1층</b>
+      <small id="layerCnt"></small>
+      <button id="layerDown" type="button" aria-label="아래층">▼</button>
+    </div>
     <div class="pad" id="motionPad">
       <div class="ttl">🎬 어떻게 움직일까?</div>
       <div id="motionBig" style="display:contents"></div>
@@ -302,6 +322,7 @@
     <button class="tool" data-tool="motion"><span class="ic">🎬</span>움직임</button>
     <button class="tool pc-only" data-tool="part"><span class="ic">🦴</span>부위·동작</button>
     <button class="tool toggle" id="btnMove"><span class="ic">🧭</span>옮기기</button>
+    <button class="tool toggle pc-only" id="btnLayer"><span class="ic">🍰</span>층 모드</button>
     <button class="tool pc-only" id="btnUndo"><span class="ic">↩️</span>되돌리기</button>
     <button class="tool pc-only" id="btnHome"><span class="ic">🎥</span>처음 보기</button>
   </div>
@@ -462,6 +483,7 @@ const doc = { name: '', nameEn: '', dex: 0, rarity: 'common', original: true,
 let vox = new Map();                        // "x,y,z" → 색 번호
 let parts = new Map();                      // "x,y,z" → 부위 번호 (몸통 0은 저장 안 함)
 let color = 4, tool = 'add', mirror = true, curPart = 1, brush = 0, jointMode = false;
+let layerOn = false, layer = 0, layerCam = null;   // 층 모드: 켜짐, 지금 층(0 = 1층), 켜기 전 카메라
 const undoStack = [];
 
 const $ = (id) => document.getElementById(id);
@@ -510,11 +532,11 @@ function voxMaterial(mode, rgb) {
 }
 const hexRGB = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 
-// 블록 묶음 만들기 (그룹마다 InstancedMesh 하나). groupOf: 키 → 그룹 번호
-function buildGroup(groupOf, nGroups, matFor) {
+// 블록 묶음 만들기 (그룹마다 InstancedMesh 하나). groupOf: 키 → 그룹 번호, only: 이 블록만 (층 모드)
+function buildGroup(groupOf, nGroups, matFor, only) {
   const g = new THREE.Group();
   const lists = Array.from({ length: nGroups }, () => []);
-  for (const k of vox.keys()) lists[groupOf(k)].push(k);
+  for (const k of vox.keys()) if (!only || only(k)) lists[groupOf(k)].push(k);
   const m4 = new THREE.Matrix4();
   lists.forEach((list, gi) => {
     if (!list.length) return;
@@ -573,6 +595,12 @@ ghost.visible = false; scene.add(ghost);
 // 관절 표시 (부위 모드에서만)
 const jointMarks = new THREE.Group(); scene.add(jointMarks);
 const jointGeo = new THREE.SphereGeometry(0.42, 16, 12);
+// 층 모드: 누른 칸을 알아내는 보이지 않는 판(그 층 가운데 높이) + 바로 아래층 흐린 블록
+const layerPlane = new THREE.Mesh(new THREE.PlaneGeometry(N, N), new THREE.MeshBasicMaterial({ visible: false }));
+layerPlane.rotation.x = -Math.PI / 2; layerPlane.position.set(N / 2, 0.5, N / 2); scene.add(layerPlane);
+const underMat = new THREE.MeshBasicMaterial({ color: 0x2f5bea, transparent: true, opacity: 0.16, depthWrite: false });
+let underMesh = null;
+const yOf = (k) => +k.slice(k.indexOf(',') + 1, k.lastIndexOf(','));
 
 let viewMats = [], partMats = [], voxGroup = null;
 function rebuildMats() {
@@ -582,13 +610,31 @@ function rebuildMats() {
 }
 function rebuild() {
   if (voxGroup) { voxGroup.children.forEach((m) => m.dispose()); scene.remove(voxGroup); }
+  const only = layerOn ? (k) => yOf(k) === layer : null;
   voxGroup = tool === 'part'
-    ? buildGroup((k) => parts.get(k) || 0, PARTS.length, (pi) => partMats[pi])
-    : buildGroup((k) => vox.get(k), 16, (ci) => viewMats[ci]);
+    ? buildGroup((k) => parts.get(k) || 0, PARTS.length, (pi) => partMats[pi], only)
+    : buildGroup((k) => vox.get(k), 16, (ci) => viewMats[ci], only);
   scene.add(voxGroup);
   animJoints = null;
   $('count').textContent = `블록 ${vox.size}개`;
+  drawUnder();
   drawJoints();
+}
+// 층 모드에서 바로 아래층을 흐리게 (눌리지 않음, 자리 맞추기용)
+function drawUnder() {
+  if (underMesh) { scene.remove(underMesh); underMesh.dispose(); underMesh = null; }
+  if (!layerOn) return;
+  const list = layer > 0 ? [...vox.keys()].filter((k) => yOf(k) === layer - 1) : [];
+  if (list.length) {
+    underMesh = new THREE.InstancedMesh(box, underMat, list.length);
+    const m4 = new THREE.Matrix4();
+    list.forEach((k, i) => { const [x, y, z] = unkey(k); underMesh.setMatrixAt(i, m4.makeTranslation(x + 0.5, y + 0.5, z + 0.5)); });
+    scene.add(underMesh);
+  }
+  $('layerNum').textContent = `${layer + 1}층`;
+  $('layerCnt').textContent = `블록 ${[...vox.keys()].filter((k) => yOf(k) === layer).length}개`;
+  $('layerUp').disabled = layer >= N - 1;
+  $('layerDown').disabled = layer <= 0;
 }
 
 function resize() {
@@ -628,6 +674,13 @@ function pick(ev) {
   const r = renderer.domElement.getBoundingClientRect();
   ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ptr, camera);
+  if (layerOn) {             // 층 모드: 모눈종이처럼 그 층의 칸 하나만
+    const g = ray.intersectObject(layerPlane);
+    if (!g.length) return null;
+    const c = [Math.floor(g[0].point.x), layer, Math.floor(g[0].point.z)];
+    if (!inBounds(...c)) return null;
+    return { hit: vox.has(key(...c)) ? c : null, place: c };
+  }
   const hits = voxGroup ? ray.intersectObjects(voxGroup.children) : [];
   if (hits.length) {
     const h = hits[0];
@@ -852,11 +905,13 @@ function pickBoardColor(h) {
   $('colorBoard').hidden = true; box.hidden = false;
 }
 function hintText() {
+  if (layerOn) return isPhone() ? `🍰 ${layer + 1}층만 고쳐요\n▲▼ = 층 바꾸기` : `🍰 ${layer + 1}층만 고쳐요 · ▲▼로 층 바꾸기`;
   if (tool === 'part') return '부위 모드: 블록이 부위 색으로 보여요';
   if (tool === 'motion') return '🎬 움직임 미리 보기';
   return isPhone() ? '톡 = 놓기 · 끌기 = 돌리기\n두 손가락 = 크게·옮기기' : '빈 곳을 끌면 돌려 보기 · 두 손가락(휠)으로 크게';
 }
 function setTool(t) {
+  if (t === 'motion' && layerOn) setLayerMode(false);    // 움직임은 전체로 봐야 해서 층 모드 끔
   const wasPart = tool === 'part', wasMotion = tool === 'motion';
   tool = t;
   document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === t));
@@ -888,6 +943,7 @@ $('btnUndo').onclick = undo;
 $('fabUndo').onclick = undo;
 // 처음 보기: 세로로 긴 폰 화면에서는 작업대가 다 보이게 조금 더 멀리서
 function goHome() {
+  if (layerOn) { layerView(); return; }
   const a = camera.aspect, k = a < 1 ? Math.min(1.7, 0.95 / a) : 1;
   controls.target.copy(HOME_TGT);
   camera.position.copy(HOME_POS).sub(HOME_TGT).multiplyScalar(k).add(HOME_TGT);
@@ -895,6 +951,49 @@ function goHome() {
 }
 $('btnHome').onclick = goHome;
 $('fabHome').onclick = () => $('btnHome').click();
+
+// ---------------- 층 모드 (2026-12-02) ----------------
+// 켜면 고른 층만 보이고(바로 아래층은 흐리게) 누르면 그 층의 그 칸만 바뀜 → 캐릭터 안쪽 고치기
+function layerView() {        // 위에서 비스듬히 내려다보기
+  const a = camera.aspect, k = a < 1 ? Math.min(1.6, 0.95 / a) : 1;
+  controls.target.set(N / 2, layer + 0.5, N / 2);
+  camera.position.set(N / 2, layer + 0.5 + 21 * k, N / 2 + 9 * k);
+  controls.update();
+}
+function setLayerMode(on) {
+  if (on === layerOn) return;
+  if (on && tool === 'motion') setTool('add');
+  layerOn = on;
+  $('btnLayer').classList.toggle('on', on); $('fabLayer').classList.toggle('on', on);
+  $('layerBox').classList.toggle('show', on);
+  if (on) { layerCam = { pos: camera.position.clone(), tgt: controls.target.clone() }; layerView(); }
+  else if (layerCam) { camera.position.copy(layerCam.pos); controls.target.copy(layerCam.tgt); controls.update(); layerCam = null; }
+  grid.position.y = on ? layer : 0;
+  layerPlane.position.y = layer + 0.5;
+  ghost.visible = false;
+  $('hint').textContent = hintText();
+  rebuild();
+  toast(on ? `층 모드: ${layer + 1}층만 보이고 그 층만 고쳐져요` : '층 모드를 껐어요');
+}
+function setLayer(n) {
+  n = Math.max(0, Math.min(N - 1, n));
+  if (!layerOn || n === layer) return;
+  const d = n - layer; layer = n;
+  controls.target.y += d; camera.position.y += d; controls.update();
+  grid.position.y = layer; layerPlane.position.y = layer + 0.5;
+  ghost.visible = false;
+  $('hint').textContent = hintText();
+  rebuild();
+}
+$('btnLayer').onclick = () => setLayerMode(!layerOn);
+$('fabLayer').onclick = () => setLayerMode(!layerOn);
+$('layerUp').onclick = () => setLayer(layer + 1);
+$('layerDown').onclick = () => setLayer(layer - 1);
+addEventListener('keydown', (e) => {          // PC: 층 모드에서 PageUp/PageDown 으로 층 바꾸기
+  if (!layerOn || e.target.matches('input, textarea')) return;
+  if (e.key === 'PageUp') { e.preventDefault(); setLayer(layer + 1); }
+  if (e.key === 'PageDown') { e.preventDefault(); setLayer(layer - 1); }
+});
 addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } });
 
 // 부위 조종판
