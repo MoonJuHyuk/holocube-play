@@ -57,6 +57,8 @@
     border: var(--bd); border-bottom: 0; border-radius: 5px 5px 0 0; background: inherit; }
   .brick::before, .big::before { left: 12px; } .brick::after, .big::after { left: 40px; }
   .brick.blue { background: var(--cobalt); } .brick.sun { background: var(--sun); color: var(--ink); }
+  .brick.mint { background: #7ff3ff; color: var(--ink); }
+  .brick:disabled { opacity: .55; }
 
   /* 색 */
   #palette { grid-area: pal; background: #fff; border-right: var(--bd);
@@ -77,7 +79,7 @@
 
   /* 3D 화면 */
   #view { grid-area: view; position: relative; touch-action: none; min-width: 0; min-height: 0; overflow: hidden; background: var(--sky); }
-  #view canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+  #view > canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
   #hint { position: absolute; z-index: 2; left: 50%; top: 10px; transform: translateX(-50%); pointer-events: none;
     background: #fff; border: var(--bd); padding: 4px 12px; border-radius: 999px; font-size: 14px; font-weight: 800;
     white-space: nowrap; max-width: calc(100% - 140px); overflow: hidden; text-overflow: ellipsis; }
@@ -141,6 +143,9 @@
   #layerBox button:disabled { opacity: .35; }
   #layerBox b { font: 400 22px/1 var(--fun); white-space: nowrap; }
   #layerBox small { font-size: 12px; font-weight: 800; color: var(--soft); white-space: nowrap; }
+  /* 옆모습 높이 표시: 캐릭터를 옆에서 본 작은 그림 + 지금 층 빨간 줄 */
+  #layerSide { width: 48px; height: 48px; border: 2px solid var(--line, #c9d3f0); border-radius: 6px; background: #f4f7ff;
+    image-rendering: pixelated; }
 
   #openList { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 8px 0; }
   #openList button { border: var(--bd); background: #fff; border-radius: 10px; padding: 10px; text-align: left; box-shadow: var(--drop-s); }
@@ -210,6 +215,9 @@
   @media (prefers-reduced-motion: reduce) { .stageRing, .stageIn, .doneWord { animation: none; } }
 
   #btnCharboxMini { display: none; }
+  /* 큐브 고르기 */
+  #cubeList { display: grid; gap: 10px; margin: 8px 0; }
+  #cubeList .brick { width: 100%; font-size: 21px; min-height: 54px; }
 
   /* ---------- 폰 (세로, 좁은 화면) ---------- */
   @media (max-width: 700px) {
@@ -286,6 +294,7 @@
     <button class="fab phone-only" id="fabLayer" type="button" aria-label="층 모드"><span class="ic">🍰</span>층</button>
     <div id="layerBox">
       <button id="layerUp" type="button" aria-label="위층">▲</button>
+      <canvas id="layerSide" width="48" height="48" aria-label="옆모습: 빨간 줄이 지금 층"></canvas>
       <b id="layerNum">1층</b>
       <small id="layerCnt"></small>
       <button id="layerDown" type="button" aria-label="아래층">▼</button>
@@ -437,8 +446,16 @@
     <a class="brick blue" id="btnGoHide" href="../hide-seek/index.html">숨바꼭질 하러 가기</a>
     <button class="brick" id="btnDoneShare" type="button">📤 보내기 (드라이브·카톡)</button>
     <button class="brick sun" id="btnDoneGive" type="button">🎁 친구에게 주기 (QR)</button>
+    <button class="brick mint" id="btnDoneCube" type="button">🧊 큐브로 보내기</button>
     <div class="two"><button class="btn" id="btnDoneFile" type="button">💾 파일로도 저장</button><button class="btn" id="btnDoneClose" type="button">🧱 계속 만들기</button></div>
   </div>
+</div></div>
+<!-- 큐브로 보내기: 어느 큐브? / 아직 큐브 링크가 없을 때 안내 -->
+<div class="modal" id="mCube"><div class="card">
+  <h2 id="cubeTitle">🧊 어느 큐브로 보낼까?</h2>
+  <p class="note" id="cubeNote"></p>
+  <div id="cubeList"></div>
+  <div class="actions"><button class="btn" id="cubeNo" type="button">닫기</button></div>
 </div></div>
 <div id="toast"></div>
 
@@ -446,6 +463,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TEMPLATES } from './templates.js';
+import { makeHolo as makeHoloBytes, CLIPS } from '../hide-seek/js/holo-maker.js';
+import { cubeSendFlow, takeCubeLink } from '../hide-seek/js/cube.js';
 
 THREE.ColorManagement.enabled = false;     // 색을 바꾸지 않고 그대로 씀 (큐브와 같은 색)
 
@@ -470,12 +489,7 @@ const MOTIONS = [
   { id: 'wave', name: '👋 손 흔들기' }, { id: 'walk', name: '🚶 걷기' }, { id: 'jump', name: '⬆️ 점프' },
   { id: 'nod', name: '🙂 끄덕끄덕' }, { id: 'flap', name: '🕊️ 날개 퍼덕' }, { id: 'wag', name: '〰️ 꼬리 살랑' },
 ];
-// 큐브용 파일 동작 묶음: id(큐브가 고르는 번호), 장수, 초당 장수, 한 바퀴 회전 여부, 동작 반복 수
-const CLIPS = [
-  { id: 0, key: 'spin', name: '🔄 빙글 (도감)', frames: 24, fps: 12, spin: true, cycles: 2 },
-  { id: 1, key: 'appear', name: '🎉 등장 (선물)', frames: 16, fps: 12, spin: false, cycles: 1, jump: true },
-  { id: 2, key: 'idle', name: '💤 쉬기', frames: 16, fps: 8, spin: false, cycles: 1, sway: true, calm: true },
-];
+// 큐브용 파일 동작 묶음(CLIPS)은 hide-seek/js/holo-maker.js 에 있음
 
 // ---------------- 상태 ----------------
 const doc = { name: '', nameEn: '', dex: 0, rarity: 'common', original: true,
@@ -595,11 +609,13 @@ ghost.visible = false; scene.add(ghost);
 // 관절 표시 (부위 모드에서만)
 const jointMarks = new THREE.Group(); scene.add(jointMarks);
 const jointGeo = new THREE.SphereGeometry(0.42, 16, 12);
-// 층 모드: 누른 칸을 알아내는 보이지 않는 판(그 층 가운데 높이) + 바로 아래층 흐린 블록
+// 층 모드: 누른 칸을 알아내는 보이지 않는 판(그 층 가운데 높이) + 다른 층 투명 블록(눌리지 않음)
 const layerPlane = new THREE.Mesh(new THREE.PlaneGeometry(N, N), new THREE.MeshBasicMaterial({ visible: false }));
 layerPlane.rotation.x = -Math.PI / 2; layerPlane.position.set(N / 2, 0.5, N / 2); scene.add(layerPlane);
-const underMat = new THREE.MeshBasicMaterial({ color: 0x2f5bea, transparent: true, opacity: 0.16, depthWrite: false });
-let underMesh = null;
+// 다른 층 = 흰색 쪽으로 옅게 섞은 "유리" (WASH: 흰색 섞는 정도), 아래층·위층 진하기 (0 = 안 보임, 1 = 그대로)
+const GHOST_WASH = 0.5, GHOST_BELOW = 0.32, GHOST_ABOVE = 0.2;
+let ghostLayers = null, layerEdges = null, layerTop = false;   // layerTop: 층 모드 카메라 바로 위(true)/비스듬히(false)
+const edgeMat = new THREE.LineBasicMaterial({ color: 0x232840 });
 const yOf = (k) => +k.slice(k.indexOf(',') + 1, k.lastIndexOf(','));
 
 let viewMats = [], partMats = [], voxGroup = null;
@@ -614,27 +630,88 @@ function rebuild() {
   voxGroup = tool === 'part'
     ? buildGroup((k) => parts.get(k) || 0, PARTS.length, (pi) => partMats[pi], only)
     : buildGroup((k) => vox.get(k), 16, (ci) => viewMats[ci], only);
+  // 층 모드: 지금 층을 유리(다른 층)보다 나중에 그려서 위층에 가려도 늘 또렷하게
+  // (three.js 는 투명한 것을 나중에 그림 → 지금 층도 "투명(진하기 1)"으로 두고 renderOrder 를 크게)
+  for (const m of [...viewMats, ...partMats]) if (m.transparent !== layerOn) { m.transparent = layerOn; m.needsUpdate = true; }
+  voxGroup.children.forEach((m) => { m.renderOrder = layerOn ? 2 : 0; });
   scene.add(voxGroup);
   animJoints = null;
   $('count').textContent = `블록 ${vox.size}개`;
   drawUnder();
   drawJoints();
 }
-// 층 모드에서 바로 아래층을 흐리게 (눌리지 않음, 자리 맞추기용)
+// 층 모드: 다른 층은 옅은 유리처럼(모든 층 보임), 지금 층은 진한 색 + 남색 테두리, 옆모습 그림 갱신.
+// 유리 블록은 voxGroup 이 아니라서 눌리지 않음
 function drawUnder() {
-  if (underMesh) { scene.remove(underMesh); underMesh.dispose(); underMesh = null; }
-  if (!layerOn) return;
-  const list = layer > 0 ? [...vox.keys()].filter((k) => yOf(k) === layer - 1) : [];
-  if (list.length) {
-    underMesh = new THREE.InstancedMesh(box, underMat, list.length);
-    const m4 = new THREE.Matrix4();
-    list.forEach((k, i) => { const [x, y, z] = unkey(k); underMesh.setMatrixAt(i, m4.makeTranslation(x + 0.5, y + 0.5, z + 0.5)); });
-    scene.add(underMesh);
+  if (ghostLayers) {
+    ghostLayers.children.forEach((m) => { m.material.dispose(); m.dispose(); });
+    scene.remove(ghostLayers); ghostLayers = null;
   }
+  if (layerEdges) { layerEdges.geometry.dispose(); scene.remove(layerEdges); layerEdges = null; }
+  if (!layerOn) return;
+  const colorOf = tool === 'part' ? (k) => PARTS[parts.get(k) || 0].color : (k) => doc.palette[vox.get(k)];
+  const lists = new Map();             // "색|아래/위" → 블록 목록
+  for (const k of vox.keys()) {
+    const y = yOf(k);
+    if (y === layer) continue;
+    const g = colorOf(k) + '|' + (y < layer ? 'b' : 'a');
+    if (!lists.has(g)) lists.set(g, []);
+    lists.get(g).push(k);
+  }
+  ghostLayers = new THREE.Group();
+  const m4 = new THREE.Matrix4();
+  for (const [g, list] of lists) {
+    const [hex, side] = g.split('|');
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).lerp(new THREE.Color(0xffffff), GHOST_WASH),
+      transparent: true, depthWrite: false, opacity: side === 'b' ? GHOST_BELOW : GHOST_ABOVE });
+    const mesh = new THREE.InstancedMesh(box, mat, list.length);
+    list.forEach((k, i) => { const [x, y, z] = unkey(k); mesh.setMatrixAt(i, m4.makeTranslation(x + 0.5, y + 0.5, z + 0.5)); });
+    mesh.renderOrder = 1;
+    ghostLayers.add(mesh);
+  }
+  scene.add(ghostLayers);
+  // 지금 층 블록마다 남색 테두리 (12모서리)
+  const cur = [...vox.keys()].filter((k) => yOf(k) === layer);
+  if (cur.length) {
+    const pts = [], e = 0.004;
+    const C = [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1], [0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]];
+    const E = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+    for (const k of cur) {
+      const [x, y, z] = unkey(k);
+      for (const [a, b] of E) for (const c of [C[a], C[b]])
+        pts.push(x + c[0] * (1 + 2 * e) - e, y + c[1] * (1 + 2 * e) - e, z + c[2] * (1 + 2 * e) - e);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    layerEdges = new THREE.LineSegments(geo, edgeMat);
+    layerEdges.renderOrder = 3;
+    scene.add(layerEdges);
+  }
+  drawLayerSide(colorOf);
+  $('layerBox').dataset.ghost = vox.size - cur.length;   // 시험용: 유리로 그린 블록 수
+  $('layerBox').dataset.edges = cur.length;             // 시험용: 테두리 그린 블록 수
   $('layerNum').textContent = `${layer + 1}층`;
   $('layerCnt').textContent = `블록 ${[...vox.keys()].filter((k) => yOf(k) === layer).length}개`;
   $('layerUp').disabled = layer >= N - 1;
   $('layerDown').disabled = layer <= 0;
+}
+// 옆모습(오른쪽에서 본 모습: 가로 = 뒤→앞, 세로 = 아래→위) 48×48, 한 칸 3픽셀. 지금 층은 원래 색, 빨간 줄로 표시
+function drawLayerSide(colorOf) {
+  const cv = $('layerSide'), g = cv.getContext('2d'), s = cv.width / N;
+  g.clearRect(0, 0, cv.width, cv.height);
+  const side = new Map();                       // "z,y" → 지금 층 색(있으면) / 다른 층
+  for (const k of vox.keys()) {
+    const [, y, z] = unkey(k), id = z + ',' + y;
+    if (y === layer) side.set(id, colorOf(k)); else if (!side.has(id)) side.set(id, null);
+  }
+  for (const [id, c] of side) {
+    const [z, y] = id.split(',').map(Number);
+    g.fillStyle = c || '#b9c4e6';
+    g.fillRect(z * s, (N - 1 - y) * s, s, s);
+  }
+  const ly = (N - 1 - layer) * s;
+  g.strokeStyle = '#ff4d5e'; g.lineWidth = 1.5;
+  g.strokeRect(0.75, ly - 0.25, cv.width - 1.5, s + 0.5);
 }
 
 function resize() {
@@ -943,7 +1020,11 @@ $('btnUndo').onclick = undo;
 $('fabUndo').onclick = undo;
 // 처음 보기: 세로로 긴 폰 화면에서는 작업대가 다 보이게 조금 더 멀리서
 function goHome() {
-  if (layerOn) { layerView(); return; }
+  if (layerOn) {             // 층 모드: 🎥 = 비스듬히 보기 ↔ 바로 위에서 보기
+    layerTop = !layerTop; layerView();
+    toast(layerTop ? '🎥 바로 위에서 보기 (칸 맞추기 좋아요)' : '🎥 비스듬히 보기 (어느 부분인지 잘 보여요)');
+    return;
+  }
   const a = camera.aspect, k = a < 1 ? Math.min(1.7, 0.95 / a) : 1;
   controls.target.copy(HOME_TGT);
   camera.position.copy(HOME_POS).sub(HOME_TGT).multiplyScalar(k).add(HOME_TGT);
@@ -953,12 +1034,15 @@ $('btnHome').onclick = goHome;
 $('fabHome').onclick = () => $('btnHome').click();
 
 // ---------------- 층 모드 (2026-12-02) ----------------
-// 켜면 고른 층만 보이고(바로 아래층은 흐리게) 누르면 그 층의 그 칸만 바뀜 → 캐릭터 안쪽 고치기
-function layerView() {        // 위에서 비스듬히 내려다보기
+// 켜면 고른 층만 진하게(다른 층은 옅은 유리) 보이고 누르면 그 층의 그 칸만 바뀜 → 캐릭터 안쪽 고치기
+// 카메라: 기본은 앞쪽 위에서 약 45도(전체 모양 속 어느 높이인지 보임), 🎥 누르면 거의 바로 위(칸 맞추기)
+function layerView() {
   const a = camera.aspect, k = a < 1 ? Math.min(1.6, 0.95 / a) : 1;
   controls.target.set(N / 2, layer + 0.5, N / 2);
-  camera.position.set(N / 2, layer + 0.5 + 21 * k, N / 2 + 9 * k);
+  if (layerTop) camera.position.set(N / 2, layer + 0.5 + 21 * k, N / 2 + 9 * k);
+  else camera.position.set(N / 2 + 4 * k, layer + 0.5 + 15 * k, N / 2 + 16 * k);
   controls.update();
+  $('layerBox').dataset.view = layerTop ? 'top' : 'slant';   // 시험용
 }
 function setLayerMode(on) {
   if (on === layerOn) return;
@@ -966,14 +1050,14 @@ function setLayerMode(on) {
   layerOn = on;
   $('btnLayer').classList.toggle('on', on); $('fabLayer').classList.toggle('on', on);
   $('layerBox').classList.toggle('show', on);
-  if (on) { layerCam = { pos: camera.position.clone(), tgt: controls.target.clone() }; layerView(); }
+  if (on) { layerTop = false; layerCam = { pos: camera.position.clone(), tgt: controls.target.clone() }; layerView(); }
   else if (layerCam) { camera.position.copy(layerCam.pos); controls.target.copy(layerCam.tgt); controls.update(); layerCam = null; }
   grid.position.y = on ? layer : 0;
   layerPlane.position.y = layer + 0.5;
   ghost.visible = false;
   $('hint').textContent = hintText();
   rebuild();
-  toast(on ? `층 모드: ${layer + 1}층만 보이고 그 층만 고쳐져요` : '층 모드를 껐어요');
+  toast(on ? `층 모드: ${layer + 1}층만 진하게, 그 층만 고쳐져요` : '층 모드를 껐어요');
 }
 function setLayer(n) {
   n = Math.max(0, Math.min(N - 1, n));
@@ -1484,114 +1568,9 @@ $('original').onchange = (e) => { doc.original = e.target.checked; autosave(); }
 $('fsize').onchange = (e) => { doc.fsize = Math.max(96, Math.min(232, Math.round((parseInt(e.target.value) || 200) / 8) * 8)); e.target.value = doc.fsize; };
 
 // ---------------- 큐브용 파일 (.holo, 2판) ----------------
-// 자세한 구조는 character-maker/HOLO_FORMAT.md
-const RARITY = { common: 0, rare: 1, legend: 2 };
-const to565 = (r, g, b) => ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3);
+// 자세한 구조는 character-maker/HOLO_FORMAT.md. 만드는 코드는 숨바꼭질 앱과 같이 씀 (hide-seek/js/holo-maker.js)
 const from565 = (v) => [((v >> 11) & 31) * 255 / 31, ((v >> 5) & 63) * 255 / 63, (v & 31) * 255 / 31];
-
-function holoPalette() {
-  const pal = [0];
-  doc.palette.forEach((h) => {
-    const [r, g, b] = hexRGB(h).map((v) => v * 255);
-    for (let l = 0; l < LEVELS; l++) {
-      const m = 0.45 + 0.09 * l;
-      pal.push(to565(Math.min(255, r * m) | 0, Math.min(255, g * m) | 0, Math.min(255, b * m) | 0));
-    }
-  });
-  return pal;
-}
-// 장면 하나의 회전 각도와 동작 시각
-function clipFrame(clip, f) {
-  const u = f / clip.frames;
-  const yaw = clip.spin ? u * Math.PI * 2 : clip.sway ? 0.2 * Math.sin(2 * Math.PI * u) : 0;
-  return { yaw, t: (u * clip.cycles) % 1 };
-}
-
-let offRenderer = null;
-function makeHolo() {
-  const S = doc.fsize;
-  if (!offRenderer) { offRenderer = new THREE.WebGLRenderer({ antialias: false }); offRenderer.outputColorSpace = THREE.LinearSRGBColorSpace; }
-  const rt = new THREE.WebGLRenderTarget(S, S);
-  const joints = computeJoints();
-
-  // 모든 장면의 블록 위치를 미리 계산하고, 그 범위에 맞춰 카메라 거리를 정함 (모든 묶음 같은 크기)
-  const all = [];
-  for (const clip of CLIPS) for (let f = 0; f < clip.frames; f++) {
-    const { yaw, t } = clipFrame(clip, f);
-    all.push({ clip, yaw, mats: frameMatrices(joints, doc.motions, t, clip) });
-  }
-  const { mn, mxv } = bounds();
-  const cx = (mn[0] + mxv[0] + 1) / 2, cz = (mn[2] + mxv[2] + 1) / 2;   // 쉬는 자세 기준 가운데에서 돎
-  let rh = 0, y0 = Infinity, y1 = -Infinity;
-  const v = new THREE.Vector3();
-  for (const fr of all) for (const m of fr.mats.values()) {
-    v.setFromMatrixPosition(m);
-    rh = Math.max(rh, Math.hypot(v.x - cx, v.z - cz) + 0.87);
-    y0 = Math.min(y0, v.y - 0.87); y1 = Math.max(y1, v.y + 0.87);
-  }
-  const cy = (y0 + y1) / 2;
-  const r = Math.max(5, 1.04 * Math.max(rh, (y1 - y0) / 2));
-  const fov = 30, elev = THREE.MathUtils.degToRad(12);
-  const dist = r / Math.sin(THREE.MathUtils.degToRad(fov / 2));
-  const cam = new THREE.PerspectiveCamera(fov, 1, 0.1, 500);
-  cam.position.set(0, Math.sin(elev) * dist, Math.cos(elev) * dist); cam.lookAt(0, 0, 0);
-
-  const idMats = [], litMat = voxMaterial(1, [1, 1, 1]);
-  for (let i = 0; i < 16; i++) idMats.push(voxMaterial(0, [(i + 1) / 255, 0, 0]));
-  const sceneR = new THREE.Scene(); sceneR.background = new THREE.Color(0, 0, 0);
-  const pivot = new THREE.Group(); sceneR.add(pivot);
-  const holder = buildGroup((k) => vox.get(k), 16, (ci) => idMats[ci]);
-  holder.position.set(-cx, -cy, -cz); pivot.add(holder);
-
-  const idBuf = new Uint8Array(S * S * 4), litBuf = new Uint8Array(S * S * 4);
-  const out = CLIPS.map(() => []);
-  for (const fr of all) {
-    pivot.rotation.y = fr.yaw;
-    for (const mesh of holder.children) {
-      mesh.userData.keys.forEach((k, i) => mesh.setMatrixAt(i, fr.mats.get(k)));
-      mesh.instanceMatrix.needsUpdate = true;
-    }
-    offRenderer.setRenderTarget(rt);
-    holder.children.forEach((m) => (m.material = idMats[vox.get(m.userData.keys[0])]));
-    offRenderer.render(sceneR, cam); offRenderer.readRenderTargetPixels(rt, 0, 0, S, S, idBuf);
-    holder.children.forEach((m) => (m.material = litMat));
-    offRenderer.render(sceneR, cam); offRenderer.readRenderTargetPixels(rt, 0, 0, S, S, litBuf);
-    const idx = new Uint8Array(S * S);
-    for (let y = 0; y < S; y++) {
-      const src = (S - 1 - y) * S;                       // 아래→위로 읽히므로 뒤집기
-      for (let x = 0; x < S; x++) {
-        const p = (src + x) * 4, id = idBuf[p];
-        if (!id) continue;
-        const lv = Math.max(0, Math.min(LEVELS - 1, Math.round(((litBuf[p] / 255 - AMB) / DIR) * (LEVELS - 1))));
-        idx[y * S + x] = 1 + (id - 1) * LEVELS + lv;
-      }
-    }
-    const rle = [];
-    for (let i = 0; i < idx.length;) {
-      let n = 1; while (n < 255 && i + n < idx.length && idx[i + n] === idx[i]) n++;
-      rle.push(n, idx[i]); i += n;
-    }
-    out[CLIPS.indexOf(fr.clip)].push(Uint8Array.from(rle));
-  }
-  offRenderer.setRenderTarget(null);
-  rt.dispose(); idMats.forEach((m) => m.dispose()); litMat.dispose(); holder.children.forEach((m) => m.dispose());
-
-  const pal = holoPalette();
-  const head = 30 + pal.length * 2 + CLIPS.length * 4;
-  const total = head + out.flat().reduce((s, b) => s + 4 + b.length, 0);
-  const buf = new ArrayBuffer(total), dv = new DataView(buf), u8 = new Uint8Array(buf);
-  u8.set([72, 79, 76, 79], 0); dv.setUint8(4, 2); dv.setUint8(5, CLIPS.length);
-  dv.setUint16(6, S, true); dv.setUint16(8, S, true);
-  dv.setUint8(10, doc.dex | 0); dv.setUint8(11, RARITY[doc.rarity] || 0);
-  const nm = (doc.nameEn || 'NONAME').slice(0, 15);
-  for (let i = 0; i < nm.length; i++) u8[12 + i] = nm.charCodeAt(i);
-  dv.setUint16(28, pal.length, true);
-  pal.forEach((c, i) => dv.setUint16(30 + i * 2, c, true));
-  let o = 30 + pal.length * 2;
-  CLIPS.forEach((c) => { dv.setUint8(o, c.id); dv.setUint8(o + 1, c.frames); dv.setUint8(o + 2, c.fps); dv.setUint8(o + 3, 1); o += 4; });
-  for (const b of out.flat()) { dv.setUint32(o, b.length, true); o += 4; u8.set(b, o); o += b.length; }
-  return u8;
-}
+function makeHolo() { return makeHoloBytes(THREE, { ...toDoc(), fsize: doc.fsize }); }
 
 // .holo 를 다시 풀어서 큐브와 똑같이 그려 보기 (파일이 제대로 만들어졌는지 확인 겸)
 function readHolo(u8) {
@@ -1796,6 +1775,32 @@ $('btnDoneGive').onclick = async () => {
   } catch (e) { toast('열지 못했어요: ' + e.message, 3500); }
 };
 
+// 🧊 큐브로 보내기 (2026-12-03): 삼촌이 준 큐브 연결 링크로 기억한 큐브에 .holo 파일을 보냄 (hide-seek/js/cube.js)
+function cubeModal(title, note, cubes) {
+  return new Promise((res) => {
+    $('cubeTitle').textContent = title; $('cubeNote').textContent = note;
+    const list = $('cubeList'); list.innerHTML = '';
+    const done = (v) => { $('mCube').classList.remove('show'); res(v); };
+    for (const c of cubes) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'brick mint'; b.textContent = '🧊 ' + c.name;
+      b.onclick = () => done(c);
+      list.appendChild(b);
+    }
+    $('cubeNo').onclick = () => done(null);
+    $('mCube').classList.add('show');
+  });
+}
+$('btnDoneCube').onclick = () => {
+  if (!vox.size) { toast('블록을 먼저 쌓아 주세요'); return; }
+  autosave();
+  return cubeSendFlow(toDoc(), {
+    getThree: async () => THREE, toast, btn: $('btnDoneCube'),
+    choose: (cubes) => cubeModal('🧊 어느 큐브로 보낼까?', '보낼 큐브를 눌러요', cubes),
+    noCube: () => cubeModal('🧊 아직 큐브를 몰라요', '삼촌에게 받은 큐브 연결 링크를 이 폰에서 한 번 열어 주세요. 그다음부터는 이 버튼만 누르면 돼요.', []),
+  });
+};
+
 // ---------------- 폰: 더 보기 ----------------
 $('btnMore').onclick = () => $('mMore').classList.add('show');
 document.querySelectorAll('[data-more]').forEach((b) => (b.onclick = () => {
@@ -1816,6 +1821,8 @@ try {
 } catch (e) {}
 syncFields(); rebuild(); drawPalette(); drawPartPad(); drawMotionPad(); resize(); goHome();
 $('hint').textContent = hintText();
+takeCubeLink(toast);                           // 주소에 #cube=…&name=… 이 있으면 큐브 기억하기
+addEventListener('hashchange', () => takeCubeLink(toast));
 loadDirHandle();
 $('loading').remove();
 </script>

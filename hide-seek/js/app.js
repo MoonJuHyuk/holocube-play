@@ -12,6 +12,7 @@ import * as indoor from './indoor.js';
 import * as map from './map.js';
 import * as possend from './possend.js';
 import * as give from './give.js';
+import * as cube from './cube.js';
 
 // 참가 링크(index.html#join=CODE) 읽기
 function readJoinHash() {
@@ -140,9 +141,10 @@ registerScreens(indoor.screens || {});
 registerScreens(give.screens);
 
 // 시험·고치기용 (개발자 도구에서 __holo 로 볼 수 있음)
-window.__holo = { S, RULES, go, back, core, codec, voxel, heart, charbox, camera, net, outdoor, indoor, map, possend, give };
+window.__holo = { S, RULES, go, back, core, codec, voxel, heart, charbox, camera, net, outdoor, indoor, map, possend, give, cube };
 
 function boot() {
+  cube.takeCubeLink(toast);                 // 삼촌이 준 큐브 연결 링크(#cube=…&name=…) → 큐브 기억, 주소에서 지움
   S.joinCode = readJoinHash();
   const gift = readGetHash();
   if (gift) { clearHash(); go('get', { code: gift }, { noHistory: true }); return; }
@@ -150,6 +152,7 @@ function boot() {
   go(start || 'home', start === 'give' ? { key: param('key') } : {}, { noHistory: true });
 }
 addEventListener('hashchange', () => {
+  if (cube.takeCubeLink(toast) !== null || !location.hash) return;
   const g = readGetHash();
   if (g) { clearHash(); go('get', { code: g }); return; }
   const c = readJoinHash();

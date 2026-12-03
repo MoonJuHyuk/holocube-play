@@ -60,6 +60,7 @@ img { max-width: 100%; }
 .btn[disabled] { --b: #efe6c4; --f: #6b7196; box-shadow: 0 3px 0 #b9b08a; border-color: #8d93b3; transform: none; cursor: default; }
 .btn.hide { --b: var(--tomato); --f: #fff; text-shadow: 0 2px 0 rgba(31, 42, 90, .45); }
 .btn.seek { --b: var(--cobalt); --f: #fff; text-shadow: 0 2px 0 rgba(31, 42, 90, .45); }
+.btn.cube { --b: #7ff3ff; --f: var(--navy); }
 .btn.heart { --b: var(--tomato); --f: #fff; text-shadow: 0 2px 0 rgba(31, 42, 90, .45); }
 .btn.ghost { --b: #fff; --f: var(--navy); font-size: 18px; box-shadow: 0 4px 0 var(--navy); }
 .btn.ghost:active { transform: translateY(4px); }

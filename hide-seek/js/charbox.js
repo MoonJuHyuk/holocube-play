@@ -4,7 +4,8 @@
 // 공방(같은 주소)에서 만드는 중인 캐릭터('holocube-maker-v1')도 "내가 만든"에 바로 보임
 import { h, topBar, toast, ask, go, load, save, RULES, holoStage, reducedMotion } from './core.js';
 import { encodeChar, decodeChar, charKey } from './codec.js';
-import { renderThumb, createVoxelView } from './voxel.js';
+import { renderThumb, createVoxelView, loadThree } from './voxel.js';
+import { cubeSendFlow } from './cube.js';
 
 export const STORE_KEY = 'holocube.charbox.v1';
 const MAKER_KEY = 'holocube-maker-v1';
@@ -111,8 +112,29 @@ export function charCard(rec, { selected = false, onClick, badge } = {}) {
     badge ? h('span', { class: 'char-badge' }, badge) : null);
 }
 
+// 큐브 고르기 창 / 큐브를 아직 모를 때 안내 (cubes 가 비면 안내만)
+function cubeModal(title, text, cubes) {
+  return new Promise((res) => {
+    const close = (v) => { m.remove(); res(v); };
+    const m = h('div', { class: 'modal', onclick: (e) => { if (e.target === m) close(null); } },
+      h('div', { class: 'card modal-card center' },
+        h('h3', {}, title), h('p', {}, text),
+        cubes.map((c) => h('button', { class: 'btn cube big-btn', type: 'button', onclick: () => close(c) }, '🧊 ' + c.name)),
+        h('div', { class: 'row-btns' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => close(null) }, '닫기'))));
+    document.body.append(m);
+  });
+}
+/** 🧊 큐브로 보내기 (cube.js): 기억한 큐브가 하나면 바로, 여러 개면 고르기 */
+export function sendCharToCube(rec, btn) {
+  return cubeSendFlow(rec.doc, {
+    getThree: loadThree, toast, btn,
+    choose: (cubes) => cubeModal('어느 큐브로 보낼까?', '보낼 큐브를 눌러요', cubes),
+    noCube: () => cubeModal('아직 큐브를 몰라요', '삼촌에게 받은 큐브 연결 링크를 이 폰에서 한 번 열어 주세요. 그다음부터는 이 버튼만 누르면 돼요.', []),
+  });
+}
+
 // 크게 보기 창 (빙글 돌며 동작)
-// onGive 를 주면 [친구에게 주기] 버튼 (QR 로 주기, give.js)
+// onGive 를 주면 [친구에게 주기] 버튼 (QR 로 주기, give.js). [큐브로 보내기]는 늘 있음
 export function showCharModal(rec, { onRemove, onGive } = {}) {
   const cv = h('canvas', { class: 'char-big' });
   let view = null;
@@ -122,6 +144,7 @@ export function showCharModal(rec, { onRemove, onGive } = {}) {
       h('h3', {}, rec.name), cv,
       h('p', { class: 'muted' }, `${SRC_LABEL[rec.src]} 캐릭터${rec.from ? ` (${rec.from}에게서)` : ''} · 블록 ${rec.doc.voxels.length}개${rec.doc.motions.length ? ' · 움직임 있음' : ''}`),
       onGive ? h('button', { class: 'btn seek', id: 'btnGive', onclick: () => { close(); onGive(rec); } }, '친구에게 주기 (QR)') : null,
+      h('button', { class: 'btn cube', id: 'btnCube', type: 'button', onclick: (e) => sendCharToCube(rec, e.currentTarget) }, '🧊 큐브로 보내기'),
       h('div', { class: 'row-btns' },
         onRemove && !rec.wip && rec.src !== 'basic'
           ? h('button', { class: 'btn ghost', onclick: async () => { if (await ask('지울까요?', `${rec.name}을(를) 캐릭터함에서 지워요.`)) { close(); onRemove(rec); } } }, '지우기') : null,
