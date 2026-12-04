@@ -2,15 +2,15 @@
 // 아이의 위치로 거리·방향은 이 폰 안에서만 계산함.
 // 단, 방 규칙 "지켜보기에서 아이 위치 보기"가 켜져 있으면 게임 중에만 약 15초마다 위치를 게임 방으로 보냄(possend.js)
 // → 숨긴 사람 폰의 지켜보기 지도에만 보임. 다른 찾는 사람 화면에는 절대 안 그림.
-import { S, RULES, h, go, topBar, toast, ask, fmtTime, param, clearHistory } from './core.js';
-import * as geo from './outdoor-geo.js';
-import { createHeart, unlockAudio } from './heart.js';
-import { createVoxelView } from './voxel.js';
-import { startCamera } from './camera.js';
-import { thumbOf, addChar, showCaught } from './charbox.js';
-import { decodeChar } from './codec.js';
-import { loadLeaflet, makeMap } from './map.js';
-import { startPosSender } from './possend.js';
+import { S, RULES, h, go, topBar, toast, ask, fmtTime, param, clearHistory } from './core.js?v=6e2d147-1204205459';
+import * as geo from './outdoor-geo.js?v=6e2d147-1204205459';
+import { createHeart, unlockAudio } from './heart.js?v=6e2d147-1204205459';
+import { createVoxelView } from './voxel.js?v=6e2d147-1204205459';
+import { startCamera } from './camera.js?v=6e2d147-1204205459';
+import { thumbOf, addChar, showCaught } from './charbox.js?v=6e2d147-1204205459';
+import { decodeChar } from './codec.js?v=6e2d147-1204205459';
+import { loadLeaflet, makeMap } from './map.js?v=6e2d147-1204205459';
+import { startPosSender } from './possend.js?v=6e2d147-1204205459';
 
 // ---------- 정해 둔 숫자 (README 표에 없는 것은 "추정") ----------
 export const CAM_HFOV_DEG = 50;      // 폰을 세로로 들었을 때 뒤 카메라 화면의 가로 시야(도). 추정
@@ -34,7 +34,7 @@ export function bearingDeg(a, b) { return geo.bearingDeg(a, b); }
 export function stageForDistance(m) { return geo.stageFor(m, RULES); }
 /** 상대 각도(도, 내가 보는 쪽 기준) → 8방향 말 */
 export function dir8(relDeg) { return geo.dir8(relDeg); }
-export { headingFromEuler, screenFrac, norm180, destination } from './outdoor-geo.js';
+export { headingFromEuler, screenFrac, norm180, destination } from './outdoor-geo.js?v=6e2d147-1204205459';
 
 // ---------- Leaflet 지도 도구 (map.js 로 옮김. 약속대로 여기서도 내보냄) ----------
 export { loadLeaflet };
@@ -45,7 +45,7 @@ function ensureCss() {
   if (!cssP && document.getElementById('od-css')) cssP = Promise.resolve();   // index.html 에 이미 있음
   if (!cssP) cssP = new Promise((res) => {
     const l = document.createElement('link');
-    l.id = 'od-css'; l.rel = 'stylesheet'; l.href = new URL('../css/outdoor.css', import.meta.url).href;
+    l.id = 'od-css'; l.rel = 'stylesheet'; l.href = new URL('../css/outdoor.css?v=6e2d147-1204205459', import.meta.url).href;
     l.onload = l.onerror = () => res();
     setTimeout(res, 4000);
     document.head.append(l);

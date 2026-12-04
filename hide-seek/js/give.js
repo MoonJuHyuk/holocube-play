@@ -2,11 +2,13 @@
 // 주는 폰: 캐릭터 압축 글자를 ntfy.sh 새 토픽(GIVE_PREFIX + 6글자 코드)에 올리고 QR(= 받기 링크)과 코드를 크게 보여 줌
 // 받는 폰: 뒤 카메라로 QR 읽기 또는 코드 직접 넣기 → 그 토픽을 since=all 로 한 번 읽어 캐릭터를 "받은"에 넣음
 // 쪽지 형식: CONTRACT.md 12절. 쪽지에는 캐릭터와 보내는 사람 별명만 (위치 등 다른 개인정보 없음)
-import { S, CODE_CHARS, h, go, topBar, toast, load, save, param, setNick } from './core.js';
-import { decodeChar, charKey } from './codec.js';
-import { findChar, allChars, addChar, showCaught, thumbOf, SRC_LABEL } from './charbox.js';
-import { NTFY_BASE, MAX_BODY, makeRoomCode, splitParts } from './net.js';
-import { startCamera, grabFrame } from './camera.js';
+import { S, CODE_CHARS, h, go, topBar, toast, load, save, param, setNick } from './core.js?v=6e2d147-1204205459';
+import { decodeChar, charKey } from './codec.js?v=6e2d147-1204205459';
+import { findChar, allChars, addChar, showCaught, thumbOf, SRC_LABEL } from './charbox.js?v=6e2d147-1204205459';
+import { NTFY_BASE, MAX_BODY, makeRoomCode, splitParts } from './net.js?v=6e2d147-1204205459';
+import { startCamera } from './camera.js?v=6e2d147-1204205459';
+import { loadScript, makeReader, setQrHandler } from './qr-read.js?v=6e2d147-1204205459';
+import { rememberCubeText } from './cube.js?v=6e2d147-1204205459';
 
 // 시험용 주소 설정(?ntfy)은 내 컴퓨터(localhost)에서 열었을 때만 링크에 붙임 (net.js 와 같은 규칙)
 const IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
@@ -17,13 +19,11 @@ const GIVE_KEY = 'holocube.give.v1';
 // QR 그리기·읽기 도구 (CDN, 버전 고정). 못 불러오면 코드만 크게 / 코드 직접 넣기
 const QR_GEN_SRC = ['https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js',
   'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'];
-const QR_READ_SRC = ['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
-  'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'];
 
 // 전용 모양(css/give.css)을 한 번만 붙임
 if (!document.getElementById('give-css')) {
   const l = document.createElement('link');
-  l.id = 'give-css'; l.rel = 'stylesheet'; l.href = new URL('../css/give.css', import.meta.url).href;
+  l.id = 'give-css'; l.rel = 'stylesheet'; l.href = new URL('../css/give.css?v=6e2d147-1204205459', import.meta.url).href;
   document.head.append(l);
 }
 
@@ -147,28 +147,7 @@ function rememberCode(rec, nick, code) {
   save(GIVE_KEY, all);
 }
 
-// ---------- CDN 도구 불러오기 ----------
-const libs = {};
-function loadScript(srcs, globalName) {
-  if (window[globalName]) return Promise.resolve(window[globalName]);
-  if (!libs[globalName]) libs[globalName] = (async () => {
-    for (const src of srcs) {
-      try {
-        await new Promise((res, rej) => {
-          const s = document.createElement('script');
-          s.src = src; s.async = true; s.crossOrigin = 'anonymous';
-          s.onload = res; s.onerror = () => { s.remove(); rej(new Error('못 불러옴')); };
-          document.head.append(s);
-          setTimeout(() => rej(new Error('너무 오래 걸림')), 10000);
-        });
-        if (window[globalName]) return window[globalName];
-      } catch (e) { /* 다음 주소로 */ }
-    }
-    libs[globalName] = null;                          // 다음에 다시 해 보게
-    throw new Error('도구를 못 불러왔어요');
-  })();
-  return libs[globalName];
-}
+// QR 그리기 도구 불러오기 · QR 읽기 → qr-read.js (공방·캐릭터함의 큐브 QR 찍기와 같이 씀)
 
 /** 글자 → QR 그림(canvas). 남색 칸 + 흰 바탕 + 둘레 여백 4칸 */
 export async function drawQr(text) {
@@ -187,27 +166,6 @@ export async function drawQr(text) {
   cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'QR 코드');
   cv.dataset.text = text;
   return cv;
-}
-
-// QR 읽기: BarcodeDetector(안드로이드 크롬 등) 있으면 그것, 없으면 jsQR 로 카메라 그림을 읽음 → (video) => Promise<글자|null>
-async function makeReader() {
-  try {
-    if ('BarcodeDetector' in window) {
-      const fm = await window.BarcodeDetector.getSupportedFormats();
-      if (fm.includes('qr_code')) {
-        const det = new window.BarcodeDetector({ formats: ['qr_code'] });
-        return async (video) => { const r = await det.detect(video); return r && r[0] ? r[0].rawValue : null; };
-      }
-    }
-  } catch (e) { /* 아래 jsQR 로 */ }
-  const jsQR = await loadScript(QR_READ_SRC, 'jsQR');
-  return async (video) => {
-    const cv = grabFrame(video, 640);
-    if (!cv) return null;
-    const img = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height);
-    const r = jsQR(img.data, cv.width, cv.height, { inversionAttempts: 'attemptBoth' });
-    return r ? r.data : null;
-  };
 }
 
 function josa(word, withB, noB) {
@@ -299,6 +257,7 @@ async function renderGet(root, params = {}) {
   const input = h('input', { id: 'getCode', class: 'input big-input give-input', type: 'text', maxlength: 60, placeholder: '예: K7Q2AB',
     autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', enterkeyhint: 'go', 'aria-label': '코드 6글자' });
   const getBtn = h('button', { id: 'btnGetCode', class: 'btn hide', onclick: () => {
+    if (onCube(input.value)) return;                       // 큐브 연결 링크를 붙여 넣은 경우
     const c = normalizeGiveCode(input.value);
     if (!c) { setMsg('bad', '코드는 6글자예요. 다시 확인해 주세요.'); input.focus(); return; }
     receive(c);
@@ -347,15 +306,32 @@ async function renderGet(root, params = {}) {
         reading = false;
       }
       if (dead || !cam || busy) return;
-      if (text) {
-        const c = normalizeGiveCode(text);
-        if (c) { input.value = c; receive(c); return; }
-        if (Date.now() - wrongAt > 3000) { wrongAt = Date.now(); camMsg.textContent = '숨바꼭질 [친구에게 주기] QR 코드가 아니에요'; }
-      }
+      if (text && onText(text)) return;
       timer = setTimeout(tick, 200);
     };
     tick();
   }
+  // QR 글자 하나 (카메라 또는 시험용 window.__qrFeed). 받기를 시작했거나 큐브를 기억했으면 true
+  function onText(text) {
+    if (dead || busy || !text) return false;
+    if (onCube(text)) return true;
+    const c = normalizeGiveCode(text);
+    if (c) { input.value = c; receive(c); return true; }
+    if (Date.now() - wrongAt > 3000) { wrongAt = Date.now(); camMsg.textContent = '숨바꼭질 [친구에게 주기] QR 코드가 아니에요'; }
+    return false;
+  }
+  // 큐브 화면 QR(…#cube=방이름) → 큐브 기억 (2026-12-03). 큐브 QR 이 아니면 false
+  function onCube(text) {
+    const cube = rememberCubeText(text);                  // 알림 대신 아래 글로 (버튼이 가려지지 않게)
+    if (cube === null) return false;
+    stopCam();
+    camBtn.hidden = false; camBtn.textContent = '카메라로 다시 읽기';
+    if (cube === false) { setMsg('bad', '큐브 QR 이 이상해요. 큐브 화면의 QR 을 다시 찍어 주세요.'); return true; }
+    setMsg('ok', h('b', {}, `큐브를 기억했어요: ${cube.name}`), h('br'), '이제 캐릭터함에서 [🧊 큐브로 보내기]를 눌러요', h('br'),
+      h('button', { class: 'btn small', id: 'btnGetBox', onclick: () => go('box', {}, { replace: true }) }, '캐릭터함 보기'));
+    return true;
+  }
+  const unhook = setQrHandler(onText);
 
   async function receive(code) {
     if (busy || dead) return;
@@ -398,7 +374,7 @@ async function renderGet(root, params = {}) {
   else startScan();
 
   return () => {
-    dead = true; stopCam();
+    dead = true; stopCam(); unhook();
     document.removeEventListener('visibilitychange', onHide);
     removeEventListener('pagehide', stopCam);
   };

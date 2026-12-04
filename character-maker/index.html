@@ -217,7 +217,8 @@
   #btnCharboxMini { display: none; }
   /* 큐브 고르기 */
   #cubeList { display: grid; gap: 10px; margin: 8px 0; }
-  #cubeList .brick { width: 100%; font-size: 21px; min-height: 54px; }
+  #cubeList .brick, #cubeScanBtn { width: 100%; font-size: 21px; min-height: 54px; }
+  #cubeScanBtn[hidden] { display: none; }
 
   /* ---------- 폰 (세로, 좁은 화면) ---------- */
   @media (max-width: 700px) {
@@ -274,6 +275,10 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
+<script>/* 새 판 확인 (tools/publish_pages.py 가 넣음) */(function(){var V='6e2d147-1204205459',K='holocube.ver.try';
+try{fetch('../version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+if(!j||!j.v||j.v===V)return;if(sessionStorage.getItem(K)===j.v)return;sessionStorage.setItem(K,j.v);
+var u=new URL(location.href);u.searchParams.set('_v',j.v);location.replace(u.href);}).catch(function(){});}catch(e){}})();</script>
 </head>
 <body>
 <div id="loading">3D 도구를 불러오는 중… (인터넷 연결 필요)</div>
@@ -455,6 +460,8 @@
   <h2 id="cubeTitle">🧊 어느 큐브로 보낼까?</h2>
   <p class="note" id="cubeNote"></p>
   <div id="cubeList"></div>
+  <button class="brick mint" id="cubeScanBtn" type="button" hidden>📷 큐브 QR 찍기</button>
+  <p class="note" id="cubeNote2"></p>
   <div class="actions"><button class="btn" id="cubeNo" type="button">닫기</button></div>
 </div></div>
 <div id="toast"></div>
@@ -462,9 +469,9 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TEMPLATES } from './templates.js';
-import { makeHolo as makeHoloBytes, CLIPS } from '../hide-seek/js/holo-maker.js';
-import { cubeSendFlow, takeCubeLink } from '../hide-seek/js/cube.js';
+import { TEMPLATES } from './templates.js?v=6e2d147-1204205459';
+import { makeHolo as makeHoloBytes, CLIPS } from '../hide-seek/js/holo-maker.js?v=6e2d147-1204205459';
+import { cubeSendFlow, takeCubeLink, scanCubeQr } from '../hide-seek/js/cube.js?v=6e2d147-1204205459';
 
 THREE.ColorManagement.enabled = false;     // 색을 바꾸지 않고 그대로 씀 (큐브와 같은 색)
 
@@ -1442,7 +1449,7 @@ async function openFromCharbox() {
   } catch (e) {}
   const list = $('openList'); list.innerHTML = '';
   let codec = null;
-  if (items.length) { try { codec = await import('../hide-seek/js/codec.js'); } catch (e) { items = []; } }
+  if (items.length) { try { codec = await import('../hide-seek/js/codec.js?v=6e2d147-1204205459'); } catch (e) { items = []; } }
   for (const r of items.slice().reverse()) {
     const b = document.createElement('button');
     b.innerHTML = '<b></b><small></small>';
@@ -1654,7 +1661,7 @@ const addToCharbox = async (quiet = false) => {
   if (!vox.size) { if (!quiet) toast('아직 블록이 없어요'); return { ok: false, err: '블록이 없어요' }; }
   if (!doc.name && !doc.nameEn) { if (!quiet) { toast('위쪽에 캐릭터 이름을 먼저 적어 주세요'); $('nameKo').focus(); } return { ok: false, err: '이름이 없어요' }; }
   try {
-    const codec = await import('../hide-seek/js/codec.js');     // 숨바꼭질 앱과 같은 압축 방법
+    const codec = await import('../hide-seek/js/codec.js?v=6e2d147-1204205459');     // 숨바꼭질 앱과 같은 압축 방법
     const d = toDoc(), code = codec.encodeChar(d), ck = codec.charKey(code);
     const name = d.name || d.nameEn;
     const BOX_KEY = 'holocube.charbox.v1';
@@ -1768,7 +1775,7 @@ $('btnGoHide').addEventListener('click', () => { stopStage(); autosave(); });
 // 🎁 친구에게 주기: 숨바꼭질 앱의 QR 주기 화면으로 바로 (같은 기기라 캐릭터함에 이미 들어 있음)
 $('btnDoneGive').onclick = async () => {
   try {
-    const codec = await import('../hide-seek/js/codec.js');
+    const codec = await import('../hide-seek/js/codec.js?v=6e2d147-1204205459');
     const key = codec.charKey(codec.encodeChar(toDoc()));
     stopStage(); autosave();
     location.href = '../hide-seek/index.html?screen=give&key=' + encodeURIComponent(key);
@@ -1776,9 +1783,12 @@ $('btnDoneGive').onclick = async () => {
 };
 
 // 🧊 큐브로 보내기 (2026-12-03): 삼촌이 준 큐브 연결 링크로 기억한 큐브에 .holo 파일을 보냄 (hide-seek/js/cube.js)
-function cubeModal(title, note, cubes) {
+// scan = true: [📷 큐브 QR 찍기] 버튼 (찍은 큐브를 돌려줌), note2 = 아래 작은 글씨
+function cubeModal(title, note, cubes, { scan = false, note2 = '' } = {}) {
   return new Promise((res) => {
-    $('cubeTitle').textContent = title; $('cubeNote').textContent = note;
+    $('cubeTitle').textContent = title; $('cubeNote').textContent = note; $('cubeNote2').textContent = note2;
+    $('cubeScanBtn').hidden = !scan;
+    $('cubeScanBtn').onclick = async () => { $('mCube').classList.remove('show'); res(await scanCubeQr({ toast })); };
     const list = $('cubeList'); list.innerHTML = '';
     const done = (v) => { $('mCube').classList.remove('show'); res(v); };
     for (const c of cubes) {
@@ -1797,7 +1807,8 @@ $('btnDoneCube').onclick = () => {
   return cubeSendFlow(toDoc(), {
     getThree: async () => THREE, toast, btn: $('btnDoneCube'),
     choose: (cubes) => cubeModal('🧊 어느 큐브로 보낼까?', '보낼 큐브를 눌러요', cubes),
-    noCube: () => cubeModal('🧊 아직 큐브를 몰라요', '삼촌에게 받은 큐브 연결 링크를 이 폰에서 한 번 열어 주세요. 그다음부터는 이 버튼만 누르면 돼요.', []),
+    noCube: () => cubeModal('🧊 아직 큐브를 몰라요', '큐브 화면의 QR(와이파이 연결 뒤에 나와요)을 찍어 주세요. 한 번만 찍으면 그다음부터는 이 버튼만 누르면 돼요.', [],
+      { scan: true, note2: '삼촌에게 받은 큐브 연결 링크를 열어도 돼요.' }),
   });
 };
 
