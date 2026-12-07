@@ -1,12 +1,12 @@
 // 집 안 모드 화면 일체: 층·방 + 자리 사진으로 숨기기(hide-indoor) · 단서 + 카메라 비교로 찾기(seek-indoor)
 // 사진 특징 계산은 indoor-fp.js. 사진 원본은 보내지 않음 (특징 숫자 246개, 켰을 때만 작은 사진 조각)
-import { S, RULES, h, go, back, topBar, toast, ask, load, save, fmtTime } from './core.js?v=6e2d147-1204205459';
-import { decodeChar } from './codec.js?v=6e2d147-1204205459';
-import { createVoxelView, renderThumb } from './voxel.js?v=6e2d147-1204205459';
-import { createHeart, unlockAudio } from './heart.js?v=6e2d147-1204205459';
-import { addChar, showCaught, thumbOf } from './charbox.js?v=6e2d147-1204205459';
-import { startCamera, grabFrame, toSmallJpeg } from './camera.js?v=6e2d147-1204205459';
-import * as FP from './indoor-fp.js?v=6e2d147-1204205459';
+import { S, RULES, h, go, back, topBar, toast, ask, load, save, fmtTime } from './core.js?v=9838d97-1208002815';
+import { decodeChar } from './codec.js?v=9838d97-1208002815';
+import { createVoxelView, renderThumb } from './voxel.js?v=9838d97-1208002815';
+import { createHeart, unlockAudio } from './heart.js?v=9838d97-1208002815';
+import { addChar, showCaught, thumbOf } from './charbox.js?v=9838d97-1208002815';
+import { startCamera, grabFrame, toSmallJpeg } from './camera.js?v=9838d97-1208002815';
+import * as FP from './indoor-fp.js?v=9838d97-1208002815';
 
 // 이 값 이상 닮은 모습이 CATCH_HOLD_MS 동안 이어지면 캐릭터가 튀어나옴.
 // 시험 장면(책장·소파 등 20곳)에서 다른 자리 최고 0.457 · 같은 자리(옮김·밝기·색감 섞음) 가운데값 0.77 → 0.65 로 정함 (실제 집은 추정)
@@ -42,7 +42,7 @@ export function cluesAt(startedAt, nowMs, rules) {
 // ---------- 작은 도우미 ----------
 function ensureCss() {
   if (document.getElementById('in-css')) return;
-  document.head.append(h('link', { id: 'in-css', rel: 'stylesheet', href: new URL('../css/indoor.css?v=6e2d147-1204205459', import.meta.url).href }));
+  document.head.append(h('link', { id: 'in-css', rel: 'stylesheet', href: new URL('../css/indoor.css?v=9838d97-1208002815', import.meta.url).href }));
 }
 // 받침 따라 조사 (삐약은 / 뭉치는)
 export function josa(word, withJong, noJong) {

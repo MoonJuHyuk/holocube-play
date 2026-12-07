@@ -13,11 +13,14 @@ const DEFAULT_PALETTE = ['#232840', '#7ff3ff', '#ffffff', '#ff9fb3', '#ffd23f', 
 const PARTS = [{}, {}, { sided: true }, { sided: true }, {}, { sided: true }];
 const MOTION_IDS = ['wave', 'walk', 'jump', 'nod', 'flap', 'wag'];
 // 큐브용 파일 동작 묶음: id(큐브가 고르는 번호), 장수, 초당 장수, 한 바퀴 회전 여부, 동작 반복 수
+//  needMotion = 공방에서 동작(손 흔들기 등)을 고른 캐릭터에만 넣음 / big = 팔다리를 더 크게
 export const CLIPS = [
   { id: 0, key: 'spin', name: '🔄 빙글 (도감)', frames: 24, fps: 12, spin: true, cycles: 2 },
-  { id: 1, key: 'appear', name: '🎉 등장 (선물)', frames: 16, fps: 12, spin: false, cycles: 1, jump: true },
+  { id: 1, key: 'appear', name: '🎉 등장·폴짝', frames: 16, fps: 12, spin: false, cycles: 1, jump: true },
   { id: 2, key: 'idle', name: '💤 쉬기', frames: 16, fps: 8, spin: false, cycles: 1, sway: true, calm: true },
+  { id: 3, key: 'act', name: '🙌 팔다리', frames: 16, fps: 12, spin: false, cycles: 2, big: true, needMotion: true },
 ];
+const clipsFor = (m) => CLIPS.filter((c) => !c.needMotion || m.motions.length);
 const RARITY = { common: 0, rare: 1, legend: 2 };
 const to565 = (r, g, b) => ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3);
 
@@ -115,11 +118,12 @@ function computeJoints(T, m) {
 function pose(AX, motions, t, clip) {
   const rot = {}, has = (mm) => motions.includes(mm);
   const S = Math.sin(2 * Math.PI * t), S2 = Math.sin(4 * Math.PI * t);
-  const calm = clip.calm ? 0.5 : 1;
+  const calm = clip.calm ? 0.5 : clip.big ? 1.4 : 1;   // 쉬기 = 절반, 팔다리 = 1.4배
+  const wk = clip.big ? 1.3 : 1;
   let dy = 0;
   const set = (p, s, axis, ang) => { rot[`${p},${s}`] = [axis, ang]; };
   if (has('walk') && !clip.calm) {
-    for (const s of [-1, 1]) { set(3, s, AX.x, s * 0.55 * S); set(2, s, AX.x, -s * 0.45 * S); }
+    for (const s of [-1, 1]) { set(3, s, AX.x, s * 0.55 * wk * S); set(2, s, AX.x, -s * 0.45 * wk * S); }
     dy += 0.35 * Math.abs(S);
   }
   if (has('wave')) set(2, 1, AX.z, 2.0 + 0.35 * S2 * calm);              // 오른쪽(+x) 팔을 들고 흔들기
@@ -225,6 +229,7 @@ export function makeHolo(T, doc) {
 }
 
 function build(T, m) {
+  const CL = clipsFor(m);                          // 이 캐릭터에 넣을 동작 묶음
   const S = m.fsize;
   const AX = { x: new T.Vector3(1, 0, 0), y: new T.Vector3(0, 1, 0), z: new T.Vector3(0, 0, 1) };
   const lightDir = new T.Vector3(-0.45, 0.7, 0.55).normalize();   // 왼쪽 위 앞에서 비춤
@@ -235,7 +240,7 @@ function build(T, m) {
 
   // 모든 장면의 블록 위치를 미리 계산하고, 그 범위에 맞춰 카메라 거리를 정함 (모든 묶음 같은 크기)
   const all = [];
-  for (const clip of CLIPS) for (let f = 0; f < clip.frames; f++) {
+  for (const clip of CL) for (let f = 0; f < clip.frames; f++) {
     const { yaw, t } = clipFrame(clip, f);
     all.push({ clip, yaw, mats: frameMatrices(T, AX, m, joints, t, clip) });
   }
@@ -263,7 +268,7 @@ function build(T, m) {
   holder.position.set(-cx, -cy, -cz); pivot.add(holder);
 
   const idBuf = new Uint8Array(S * S * 4), litBuf = new Uint8Array(S * S * 4);
-  const out = CLIPS.map(() => []);
+  const out = CL.map(() => []);
   for (const fr of all) {
     pivot.rotation.y = fr.yaw;
     for (const mesh of holder.children) {
@@ -290,16 +295,16 @@ function build(T, m) {
       let n = 1; while (n < 255 && i + n < idx.length && idx[i + n] === idx[i]) n++;
       rle.push(n, idx[i]); i += n;
     }
-    out[CLIPS.indexOf(fr.clip)].push(Uint8Array.from(rle));
+    out[CL.indexOf(fr.clip)].push(Uint8Array.from(rle));
   }
   offRenderer.setRenderTarget(null);
   rt.dispose(); idMats.forEach((mm) => mm.dispose()); litMat.dispose(); holder.children.forEach((mm) => mm.dispose()); box.dispose();
 
   const pal = holoPalette(T, m.palette);
-  const head = 30 + pal.length * 2 + CLIPS.length * 4;
+  const head = 30 + pal.length * 2 + CL.length * 4;
   const total = head + out.flat().reduce((s, b) => s + 4 + b.length, 0);
   const buf = new ArrayBuffer(total), dv = new DataView(buf), u8 = new Uint8Array(buf);
-  u8.set([72, 79, 76, 79], 0); dv.setUint8(4, 2); dv.setUint8(5, CLIPS.length);
+  u8.set([72, 79, 76, 79], 0); dv.setUint8(4, 2); dv.setUint8(5, CL.length);
   dv.setUint16(6, S, true); dv.setUint16(8, S, true);
   dv.setUint8(10, m.dex | 0); dv.setUint8(11, RARITY[m.rarity] || 0);
   const nm = (m.nameEn || 'NONAME').slice(0, 15);
@@ -307,7 +312,7 @@ function build(T, m) {
   dv.setUint16(28, pal.length, true);
   pal.forEach((c, i) => dv.setUint16(30 + i * 2, c, true));
   let o = 30 + pal.length * 2;
-  CLIPS.forEach((c) => { dv.setUint8(o, c.id); dv.setUint8(o + 1, c.frames); dv.setUint8(o + 2, c.fps); dv.setUint8(o + 3, 1); o += 4; });
+  CL.forEach((c) => { dv.setUint8(o, c.id); dv.setUint8(o + 1, c.frames); dv.setUint8(o + 2, c.fps); dv.setUint8(o + 3, 1); o += 4; });
   for (const b of out.flat()) { dv.setUint32(o, b.length, true); o += 4; u8.set(b, o); o += b.length; }
   return u8;
 }

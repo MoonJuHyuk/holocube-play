@@ -1,8 +1,8 @@
 // 지켜보기 지도 (숨긴 사람 폰에만): 놀이 구역 · 숨긴 곳 · 미터 격자 · 아이들 위치(켰을 때)
 // 아이 위치는 찾는 사람 화면 어디에도 그리지 않음. 이 파일은 net.js 의 지켜보기(watch) 화면만 씀.
-import { h } from './core.js?v=6e2d147-1204205459';
-import { loadLeaflet, makeMap } from './map.js?v=6e2d147-1204205459';
-import { POS } from './possend.js?v=6e2d147-1204205459';
+import { h } from './core.js?v=9838d97-1208002815';
+import { loadLeaflet, makeMap } from './map.js?v=9838d97-1208002815';
+import { POS } from './possend.js?v=9838d97-1208002815';
 
 const KID_COLORS = ['#ff5a4e', '#2f5bea', '#8a4fd8', '#ff9f1c', '#e83e8c', '#00a6c8', '#a0612f', '#5c6080'];
 const dist = (a, b) => { const k = Math.PI / 180; return Math.hypot((b.lng - a.lng) * k * Math.cos(a.lat * k), (b.lat - a.lat) * k) * 6371008.8; };

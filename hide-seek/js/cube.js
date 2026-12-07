@@ -5,10 +5,10 @@
 //    → localStorage 'holocube.cube.v1' = { v:1, cubes:[{ topic, name }] } 에 기억, 주소창에서는 지움
 //    방 이름(topic)은 비밀이라 코드에 절대 적지 않음. 링크로만 들어옴
 // 2) 보내기: 캐릭터 → .holo 파일(holo-maker.js) → ntfy.sh/<방 이름> 에 첨부 파일로 PUT → 큐브가 받아 감
-import { makeHolo, releaseHoloRenderer } from './holo-maker.js?v=6e2d147-1204205459';
-import { charKey } from './codec.js?v=6e2d147-1204205459';
-import { startCamera } from './camera.js?v=6e2d147-1204205459';
-import { makeReader, setQrHandler } from './qr-read.js?v=6e2d147-1204205459';
+import { makeHolo, releaseHoloRenderer } from './holo-maker.js?v=9838d97-1208002815';
+import { charKey } from './codec.js?v=9838d97-1208002815';
+import { startCamera } from './camera.js?v=9838d97-1208002815';
+import { makeReader, setQrHandler } from './qr-read.js?v=9838d97-1208002815';
 
 export const CUBE_KEY = 'holocube.cube.v1';
 const NTFY = 'https://ntfy.sh';

@@ -2,10 +2,10 @@
 // 저장: localStorage 'holocube.charbox.v1' (캐릭터는 압축 글자로 저장해서 작게)
 // 기본 3마리는 ../characters/*.json 에서 불러옴 (저장 안 함)
 // 공방(같은 주소)에서 만드는 중인 캐릭터('holocube-maker-v1')도 "내가 만든"에 바로 보임
-import { h, topBar, toast, ask, go, load, save, RULES, holoStage, reducedMotion } from './core.js?v=6e2d147-1204205459';
-import { encodeChar, decodeChar, charKey } from './codec.js?v=6e2d147-1204205459';
-import { renderThumb, createVoxelView, loadThree } from './voxel.js?v=6e2d147-1204205459';
-import { cubeSendFlow, scanCubeQr } from './cube.js?v=6e2d147-1204205459';
+import { h, topBar, toast, ask, go, load, save, RULES, holoStage, reducedMotion } from './core.js?v=9838d97-1208002815';
+import { encodeChar, decodeChar, charKey } from './codec.js?v=9838d97-1208002815';
+import { renderThumb, createVoxelView, loadThree } from './voxel.js?v=9838d97-1208002815';
+import { cubeSendFlow, scanCubeQr } from './cube.js?v=9838d97-1208002815';
 
 export const STORE_KEY = 'holocube.charbox.v1';
 const MAKER_KEY = 'holocube-maker-v1';

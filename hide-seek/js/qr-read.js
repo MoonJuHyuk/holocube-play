@@ -1,7 +1,7 @@
 // QR 읽기 도구 — 숨바꼭질 [친구에게 받기]와 공방·캐릭터함 [📷 큐브 QR 찍기]가 같이 씀
 // BarcodeDetector(안드로이드 크롬 등) 있으면 그것, 없으면 jsQR(CDN, 버전 고정)로 카메라 그림을 읽음
 // 시험용: window.__qrFeed('글자') = 지금 열린 읽기 화면에 QR 글자를 바로 넣음 (진짜 카메라 없이)
-import { grabFrame } from './camera.js?v=6e2d147-1204205459';
+import { grabFrame } from './camera.js?v=9838d97-1208002815';
 
 const QR_READ_SRC = ['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
   'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'];
