@@ -1,7 +1,7 @@
 // 지도 공용 도구: Leaflet 불러오기 · 바탕 지도(브이월드 위성/일반 또는 OpenStreetMap) · 미터 격자
 // outdoor.js(숨기기·놀이 구역 지도)와 watchmap.js(지켜보기 지도)가 같이 씀.
-import { h, toast, load, save } from './core.js?v=9838d97-1208002815';
-import { VWORLD_KEY } from './config.js?v=9838d97-1208002815';
+import { h, toast, load, save } from './core.js?v=8254207-1211002852';
+import { VWORLD_KEY } from './config.js?v=8254207-1211002852';
 
 export const MAX_ZOOM = 22;          // 1m 칸이 보일 만큼 확대 (그림 조각은 19까지만 있어서 그 위는 늘려서 보여 줌)
 export const TILE_MAX = 19;          // 지도 그림 조각(타일)이 실제로 있는 최대 확대 (OSM·브이월드 Base/Satellite/Hybrid 모두 19)
@@ -35,7 +35,7 @@ export function loadLeaflet() {
 // 지도 전용 모양(css/map.css) — index.html 에 없으면 붙임
 if (typeof document !== 'undefined' && !document.getElementById('map-css')) {
   const l = document.createElement('link');
-  l.id = 'map-css'; l.rel = 'stylesheet'; l.href = new URL('../css/map.css?v=9838d97-1208002815', import.meta.url).href;
+  l.id = 'map-css'; l.rel = 'stylesheet'; l.href = new URL('../css/map.css?v=8254207-1211002852', import.meta.url).href;
   document.head.append(l);
 }
 

@@ -275,7 +275,7 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script>/* 새 판 확인 (tools/publish_pages.py 가 넣음) */(function(){var V='9838d97-1208002815',K='holocube.ver.try';
+<script>/* 새 판 확인 (tools/publish_pages.py 가 넣음) */(function(){var V='8254207-1211002852',K='holocube.ver.try';
 try{fetch('../version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
 if(!j||!j.v||j.v===V)return;if(sessionStorage.getItem(K)===j.v)return;sessionStorage.setItem(K,j.v);
 var u=new URL(location.href);u.searchParams.set('_v',j.v);location.replace(u.href);}).catch(function(){});}catch(e){}})();</script>
@@ -469,9 +469,9 @@ var u=new URL(location.href);u.searchParams.set('_v',j.v);location.replace(u.hre
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TEMPLATES } from './templates.js?v=9838d97-1208002815';
-import { makeHolo as makeHoloBytes, CLIPS } from '../hide-seek/js/holo-maker.js?v=9838d97-1208002815';
-import { cubeSendFlow, takeCubeLink, scanCubeQr } from '../hide-seek/js/cube.js?v=9838d97-1208002815';
+import { TEMPLATES } from './templates.js?v=8254207-1211002852';
+import { makeHolo as makeHoloBytes, CLIPS } from '../hide-seek/js/holo-maker.js?v=8254207-1211002852';
+import { cubeSendFlow, takeCubeLink, scanCubeQr } from '../hide-seek/js/cube.js?v=8254207-1211002852';
 
 THREE.ColorManagement.enabled = false;     // 색을 바꾸지 않고 그대로 씀 (큐브와 같은 색)
 
@@ -1449,7 +1449,7 @@ async function openFromCharbox() {
   } catch (e) {}
   const list = $('openList'); list.innerHTML = '';
   let codec = null;
-  if (items.length) { try { codec = await import('../hide-seek/js/codec.js?v=9838d97-1208002815'); } catch (e) { items = []; } }
+  if (items.length) { try { codec = await import('../hide-seek/js/codec.js?v=8254207-1211002852'); } catch (e) { items = []; } }
   for (const r of items.slice().reverse()) {
     const b = document.createElement('button');
     b.innerHTML = '<b></b><small></small>';
@@ -1666,7 +1666,7 @@ const addToCharbox = async (quiet = false) => {
   if (!vox.size) { if (!quiet) toast('아직 블록이 없어요'); return { ok: false, err: '블록이 없어요' }; }
   if (!doc.name && !doc.nameEn) { if (!quiet) { toast('위쪽에 캐릭터 이름을 먼저 적어 주세요'); $('nameKo').focus(); } return { ok: false, err: '이름이 없어요' }; }
   try {
-    const codec = await import('../hide-seek/js/codec.js?v=9838d97-1208002815');     // 숨바꼭질 앱과 같은 압축 방법
+    const codec = await import('../hide-seek/js/codec.js?v=8254207-1211002852');     // 숨바꼭질 앱과 같은 압축 방법
     const d = toDoc(), code = codec.encodeChar(d), ck = codec.charKey(code);
     const name = d.name || d.nameEn;
     const BOX_KEY = 'holocube.charbox.v1';
@@ -1780,7 +1780,7 @@ $('btnGoHide').addEventListener('click', () => { stopStage(); autosave(); });
 // 🎁 친구에게 주기: 숨바꼭질 앱의 QR 주기 화면으로 바로 (같은 기기라 캐릭터함에 이미 들어 있음)
 $('btnDoneGive').onclick = async () => {
   try {
-    const codec = await import('../hide-seek/js/codec.js?v=9838d97-1208002815');
+    const codec = await import('../hide-seek/js/codec.js?v=8254207-1211002852');
     const key = codec.charKey(codec.encodeChar(toDoc()));
     stopStage(); autosave();
     location.href = '../hide-seek/index.html?screen=give&key=' + encodeURIComponent(key);

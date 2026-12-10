@@ -1,6 +1,6 @@
 // 두근두근 신호: 하트 그림 + 진동 + 심장 소리가 같은 박자로 뜀
 // 단계: 0 꺼짐 · 1 두근… · 2 두근두근 · 3 콩닥콩닥!  (또는 0~1 사이 숫자로 부드럽게)
-import { S, h, afterFirstTouch, saveSettings } from './core.js?v=9838d97-1208002815';
+import { S, h, afterFirstTouch, saveSettings } from './core.js?v=8254207-1211002852';
 
 export const STAGE_LABEL = ['', '두근…', '두근두근', '콩닥콩닥!'];
 const STAGE_LEVEL = [0, 0.2, 0.55, 0.9];              // 단계 → 숫자

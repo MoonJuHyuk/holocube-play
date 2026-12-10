@@ -5,10 +5,10 @@
 //    → localStorage 'holocube.cube.v1' = { v:1, cubes:[{ topic, name }] } 에 기억, 주소창에서는 지움
 //    방 이름(topic)은 비밀이라 코드에 절대 적지 않음. 링크로만 들어옴
 // 2) 보내기: 캐릭터 → .holo 파일(holo-maker.js) → ntfy.sh/<방 이름> 에 첨부 파일로 PUT → 큐브가 받아 감
-import { makeHolo, releaseHoloRenderer } from './holo-maker.js?v=9838d97-1208002815';
-import { charKey } from './codec.js?v=9838d97-1208002815';
-import { startCamera } from './camera.js?v=9838d97-1208002815';
-import { makeReader, setQrHandler } from './qr-read.js?v=9838d97-1208002815';
+import { makeHolo, releaseHoloRenderer } from './holo-maker.js?v=8254207-1211002852';
+import { charKey } from './codec.js?v=8254207-1211002852';
+import { startCamera } from './camera.js?v=8254207-1211002852';
+import { makeReader, setQrHandler } from './qr-read.js?v=8254207-1211002852';
 
 export const CUBE_KEY = 'holocube.cube.v1';
 const NTFY = 'https://ntfy.sh';
@@ -142,6 +142,47 @@ export async function cubeSendFlow(doc, { getThree, toast, choose, noCube, btn }
     if (!T) { toast('3D 도구를 못 불러왔어요. 인터넷을 확인해 주세요', 4000); return { ok: false, err: 'no-three' }; }
     const r = await sendToCube(T, doc, cube);
     toast(r.ok ? `보냈어요! 큐브를 보세요 (약 ${r.kb}KB)` : r.err, r.ok ? 4000 : 5000);
+    return r;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// ---------- 큐브에서 지우기 (2026-12-11) ----------
+// 같은 방에 쪽지 "del 이름.holo" 를 보내면 큐브가 그 파일만 지움. 앱은 큐브 안 목록을 모르므로
+// 캐릭터함에 있는 캐릭터(= 보낼 때와 같은 이름)만 지울 수 있음. 큐브에 없으면 큐브가 그냥 넘어감
+/** 돌려줌: { ok, fname, err } */
+export async function removeFromCube(doc, cube) {
+  if (!cube || !TOPIC_RE.test(cube.topic || '')) return { ok: false, err: '큐브 연결이 이상해요. 삼촌에게 링크를 다시 받아 주세요' };
+  const fname = holoName(doc) + '.holo';
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, fname, err: '인터넷이 안 돼요. 와이파이를 확인해 주세요' };
+  let res;
+  try {
+    res = await fetch(NTFY + '/' + cube.topic, { method: 'POST', body: 'del ' + fname });
+  } catch (e) {
+    return { ok: false, fname, err: '인터넷이 안 돼요. 와이파이를 확인하고 다시 눌러 주세요' };
+  }
+  if (res.ok) return { ok: true, fname };
+  const err = res.status === 429 ? '너무 자주 눌렀어요. 잠시 뒤에 다시 해 주세요'
+    : res.status >= 500 ? '보내는 곳(ntfy)이 잠깐 아파요. 잠시 뒤에 다시 해 주세요'
+    : `큐브에 못 보냈어요 (번호 ${res.status})`;
+  return { ok: false, fname, err };
+}
+
+/**
+ * 버튼 하나로 큐브에서 지우기. opts: toast(글자, ms), choose(cubes) → 고른 큐브 또는 null,
+ *   confirm(cube) → Promise<bool> (정말 지울지), btn → 하는 동안 끌 버튼
+ */
+export async function cubeRemoveFlow(doc, { toast, choose, confirm, btn } = {}) {
+  const cubes = listCubes();
+  if (!cubes.length) { toast('아직 큐브를 몰라요. 먼저 [🧊 큐브로 보내기]에서 큐브 QR 을 찍어 주세요', 4500); return { ok: false, err: 'no-cube' }; }
+  const cube = cubes.length === 1 ? cubes[0] : await choose(cubes);
+  if (!cube) return { ok: false, err: 'cancel' };
+  if (confirm && !(await confirm(cube))) return { ok: false, err: 'cancel' };
+  if (btn) btn.disabled = true;
+  try {
+    const r = await removeFromCube(doc, cube);
+    toast(r.ok ? `${cube.name}에서 지웠어요 (큐브가 켜져 있으면 바로 사라져요)` : r.err, r.ok ? 4000 : 5000);
     return r;
   } finally {
     if (btn) btn.disabled = false;

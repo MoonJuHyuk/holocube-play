@@ -2,10 +2,10 @@
 // 저장: localStorage 'holocube.charbox.v1' (캐릭터는 압축 글자로 저장해서 작게)
 // 기본 3마리는 ../characters/*.json 에서 불러옴 (저장 안 함)
 // 공방(같은 주소)에서 만드는 중인 캐릭터('holocube-maker-v1')도 "내가 만든"에 바로 보임
-import { h, topBar, toast, ask, go, load, save, RULES, holoStage, reducedMotion } from './core.js?v=9838d97-1208002815';
-import { encodeChar, decodeChar, charKey } from './codec.js?v=9838d97-1208002815';
-import { renderThumb, createVoxelView, loadThree } from './voxel.js?v=9838d97-1208002815';
-import { cubeSendFlow, scanCubeQr } from './cube.js?v=9838d97-1208002815';
+import { h, topBar, toast, ask, go, load, save, RULES, holoStage, reducedMotion } from './core.js?v=8254207-1211002852';
+import { encodeChar, decodeChar, charKey } from './codec.js?v=8254207-1211002852';
+import { renderThumb, createVoxelView, loadThree } from './voxel.js?v=8254207-1211002852';
+import { cubeSendFlow, cubeRemoveFlow, scanCubeQr } from './cube.js?v=8254207-1211002852';
 
 export const STORE_KEY = 'holocube.charbox.v1';
 const MAKER_KEY = 'holocube-maker-v1';
@@ -136,6 +136,15 @@ export function sendCharToCube(rec, btn) {
   });
 }
 
+/** 🗑 큐브에서 지우기 (cube.js): 캐릭터함에는 그대로 남음 */
+export function removeCharFromCube(rec, btn) {
+  return cubeRemoveFlow(rec.doc, {
+    toast, btn,
+    choose: (cubes) => cubeModal('어느 큐브에서 지울까?', '지울 큐브를 눌러요', cubes),
+    confirm: (cube) => ask('큐브에서 지울까요?', `${rec.name}을(를) ${cube.name}에서 지워요. 캐릭터함에는 그대로 남아요.`),
+  });
+}
+
 // 크게 보기 창 (빙글 돌며 동작)
 // onGive 를 주면 [친구에게 주기] 버튼 (QR 로 주기, give.js). [큐브로 보내기]는 늘 있음
 export function showCharModal(rec, { onRemove, onGive } = {}) {
@@ -148,6 +157,7 @@ export function showCharModal(rec, { onRemove, onGive } = {}) {
       h('p', { class: 'muted' }, `${SRC_LABEL[rec.src]} 캐릭터${rec.from ? ` (${rec.from}에게서)` : ''} · 블록 ${rec.doc.voxels.length}개${rec.doc.motions.length ? ' · 움직임 있음' : ''}`),
       onGive ? h('button', { class: 'btn seek', id: 'btnGive', onclick: () => { close(); onGive(rec); } }, '친구에게 주기 (QR)') : null,
       h('button', { class: 'btn cube', id: 'btnCube', type: 'button', onclick: (e) => sendCharToCube(rec, e.currentTarget) }, '🧊 큐브로 보내기'),
+      h('button', { class: 'btn ghost', id: 'btnCubeDel', type: 'button', onclick: (e) => removeCharFromCube(rec, e.currentTarget) }, '🗑 큐브에서 지우기'),
       h('div', { class: 'row-btns' },
         onRemove && !rec.wip && rec.src !== 'basic'
           ? h('button', { class: 'btn ghost', onclick: async () => { if (await ask('지울까요?', `${rec.name}을(를) 캐릭터함에서 지워요.`)) { close(); onRemove(rec); } } }, '지우기') : null,

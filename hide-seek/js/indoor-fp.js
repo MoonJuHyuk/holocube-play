@@ -2,7 +2,7 @@
 // 형식은 CONTRACT.md 7절 그대로: 'F1.' + base64url(246바이트)
 //   [0]=12 가로 칸, [1]=16 세로 칸, 192 밝기, 36 (3×4칸 RGB 평균), 16 색상 막대(가장 큰 칸=255)
 // 사진 원본은 이 파일 밖으로 나가지 않음. 숫자 246개만 만들어 보냄.
-import { bytesToB64u, b64uToBytes } from './codec.js?v=9838d97-1208002815';
+import { bytesToB64u, b64uToBytes } from './codec.js?v=8254207-1211002852';
 
 export const FP_W = 12, FP_H = 16;            // 밝기 격자 (세로 3:4)
 export const FP_BYTES = 246;
