@@ -2,14 +2,14 @@
 // 주는 폰: 캐릭터 압축 글자를 ntfy.sh 새 토픽(GIVE_PREFIX + 6글자 코드)에 올리고 QR(= 받기 링크)과 코드를 크게 보여 줌
 // 받는 폰: 뒤 카메라로 QR 읽기 또는 코드 직접 넣기 → 그 토픽을 since=all 로 한 번 읽어 캐릭터를 "받은"에 넣음
 // 쪽지 형식: CONTRACT.md 12절. 쪽지에는 캐릭터와 보내는 사람 별명만 (위치 등 다른 개인정보 없음)
-import { S, CODE_CHARS, h, go, topBar, toast, load, save, param, setNick } from './core.js?v=8e8b145-1221154435';
-import { decodeChar, charKey } from './codec.js?v=8e8b145-1221154435';
-import { findChar, allChars, addChar, showCaught, thumbOf, SRC_LABEL } from './charbox.js?v=8e8b145-1221154435';
-import { MAX_BODY, makeRoomCode, splitParts } from './net.js?v=8e8b145-1221154435';
-import { startCamera } from './camera.js?v=8e8b145-1221154435';
-import { loadScript, makeReader, setQrHandler } from './qr-read.js?v=8e8b145-1221154435';
-import { rememberCubeText } from './cube.js?v=8e8b145-1221154435';
-import { fbPush, fbList } from './fb.js?v=8e8b145-1221154435';            // Firebase 저장소 give/<토픽> (2026-12-21, ntfy.sh 대신)
+import { S, CODE_ACCEPT, showCode, h, go, topBar, toast, load, save, param, setNick } from './core.js?v=40d94c3-1221173234';
+import { decodeChar, charKey } from './codec.js?v=40d94c3-1221173234';
+import { findChar, allChars, addChar, showCaught, thumbOf, SRC_LABEL } from './charbox.js?v=40d94c3-1221173234';
+import { MAX_BODY, makeRoomCode, splitParts } from './net.js?v=40d94c3-1221173234';
+import { startCamera } from './camera.js?v=40d94c3-1221173234';
+import { loadScript, makeReader, setQrHandler } from './qr-read.js?v=40d94c3-1221173234';
+import { rememberCubeText } from './cube.js?v=40d94c3-1221173234';
+import { fbPush, fbList } from './fb.js?v=40d94c3-1221173234';            // Firebase 저장소 give/<토픽> (2026-12-21, ntfy.sh 대신)
 
 // 시험용 주소 설정(?ntfy)은 내 컴퓨터(localhost)에서 열었을 때만 링크에 붙임 (net.js 와 같은 규칙)
 const IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
@@ -24,7 +24,7 @@ const QR_GEN_SRC = ['https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4
 // 전용 모양(css/give.css)을 한 번만 붙임
 if (!document.getElementById('give-css')) {
   const l = document.createElement('link');
-  l.id = 'give-css'; l.rel = 'stylesheet'; l.href = new URL('../css/give.css?v=8e8b145-1221154435', import.meta.url).href;
+  l.id = 'give-css'; l.rel = 'stylesheet'; l.href = new URL('../css/give.css?v=40d94c3-1221173234', import.meta.url).href;
   document.head.append(l);
 }
 
@@ -47,7 +47,7 @@ export function normalizeGiveCode(input) {
   else if (/^https?:/i.test(s)) return null;           // 다른 주소의 QR
   s = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (s.length !== 6) return null;
-  for (const c of s) if (!CODE_CHARS.includes(c)) return null;
+  for (const c of s) if (!CODE_ACCEPT.includes(c)) return null;
   return s;
 }
 
@@ -209,7 +209,7 @@ async function renderGive(root, params = {}) {
       return;
     }
     if (dead) return;
-    codeEl.textContent = code;
+    showCode(codeEl, code);
     root.dataset.code = code;
     const link = giveLink(code);
     try {

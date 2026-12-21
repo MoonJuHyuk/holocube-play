@@ -16,17 +16,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gothic+A1:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=8e8b145-1221154435">
+<link rel="stylesheet" href="css/app.css?v=40d94c3-1221173234">
 <!-- 모듈 전용 모양: 처음부터 붙여 두면 화면이 늦게 꾸며지는 깜빡임이 없음 (id가 같으면 모듈이 다시 안 붙임) -->
-<link id="net-css" rel="stylesheet" href="css/net.css?v=8e8b145-1221154435">
-<link id="od-css" rel="stylesheet" href="css/outdoor.css?v=8e8b145-1221154435">
-<link id="in-css" rel="stylesheet" href="css/indoor.css?v=8e8b145-1221154435">
-<link id="map-css" rel="stylesheet" href="css/map.css?v=8e8b145-1221154435">
-<link id="give-css" rel="stylesheet" href="css/give.css?v=8e8b145-1221154435">
-<script>/* 새 판 확인 (tools/publish_pages.py 가 넣음) */(function(){var V='8e8b145-1221154435',K='holocube.ver.try';
-try{fetch('../version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
-if(!j||!j.v||j.v===V)return;if(sessionStorage.getItem(K)===j.v)return;sessionStorage.setItem(K,j.v);
-var u=new URL(location.href);u.searchParams.set('_v',j.v);location.replace(u.href);}).catch(function(){});}catch(e){}})();</script>
+<link id="net-css" rel="stylesheet" href="css/net.css?v=40d94c3-1221173234">
+<link id="od-css" rel="stylesheet" href="css/outdoor.css?v=40d94c3-1221173234">
+<link id="in-css" rel="stylesheet" href="css/indoor.css?v=40d94c3-1221173234">
+<link id="map-css" rel="stylesheet" href="css/map.css?v=40d94c3-1221173234">
+<link id="give-css" rel="stylesheet" href="css/give.css?v=40d94c3-1221173234">
+<script>/* 새 판 확인 (tools/publish_pages.py 가 넣음) — 켤 때 + (숨바꼭질만) 다시 화면에 나올 때 */(function(){var V='40d94c3-1221173234',K='holocube.ver.try',SAFE=['home','mode','box','join','give','get'];
+function busy(){try{var a=window.__holo;if(!a||!a.core)return true;if(a.S&&a.S.room)return true;return SAFE.indexOf(a.core.currentScreen())<0;}catch(e){return true;}}
+function check(later){try{fetch('../version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+if(!j||!j.v||j.v===V)return;if(sessionStorage.getItem(K)===j.v)return;if(later&&busy())return;sessionStorage.setItem(K,j.v);
+var u=new URL(location.href);u.searchParams.set('_v',j.v);location.replace(u.href);}).catch(function(){});}catch(e){}}
+check(false);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')check(true);});})();</script>
 </head>
 <body>
 <div id="app">
@@ -38,6 +40,6 @@ var u=new URL(location.href);u.searchParams.set('_v',j.v);location.replace(u.hre
   </main>
 </div>
 <noscript><p style="padding:16px">이 놀이는 자바스크립트가 켜져 있어야 해요.</p></noscript>
-<script type="module" src="js/app.js?v=8e8b145-1221154435"></script>
+<script type="module" src="js/app.js?v=40d94c3-1221173234"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 // 칸: rooms/<토픽>(게임 방) · give/<토픽>(친구에게 주기) · cube/<토픽>(큐브로 보내기)
 // 출입 규칙: firebase/database.rules.json (칸 이름을 알아야 읽기, 붙이기만·고치기 금지, 크기 제한, 시각은 서버가 찍음)
 // 구글 프로그램 꾸러미(SDK) 없이 주소(REST)로 씀: 붙이기 = POST, 읽기 = GET, 실시간 = EventSource
-import { FIREBASE_DB } from './config.js?v=8e8b145-1221154435';
+import { FIREBASE_DB } from './config.js?v=40d94c3-1221173234';
 
 export const DB = FIREBASE_DB.replace(/\/+$/, '');
 export const SV_TIME = { '.sv': 'timestamp' };            // 서버 시각을 찍어 달라는 표시

@@ -28,7 +28,16 @@ export function save(key, value) {
 }
 
 // 무작위 글자 (방 코드·아이디용). 헷갈리는 글자(0 O 1 I L) 뺌
-export const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+// 새 코드 만들 때 쓰는 글자 (2026-12-21: 헷갈리는 짝 Z/2 · S/5 · B/8 · G/6 도 뺌. 원래 0 O 1 I L 은 이미 뺌)
+export const CODE_CHARS = 'ACDEFHJKMNPQRTUVWXY3479';
+// 넣는 쪽은 옛 글자도 받아 줌 (이미 나눠 준 코드)
+export const CODE_ACCEPT = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+/** 코드 글자를 칸마다 나눠 보여 주기 (숫자는 class cd 로 색을 다르게). el 의 내용을 바꿈 */
+export function showCode(el, code) {
+  el.replaceChildren(...[...String(code || '')].map((c) => h('span', { class: /[0-9]/.test(c) ? 'cd' : 'ca' }, c)));
+  el.setAttribute('aria-label', String(code || '').split('').join(' '));
+  return el;
+}
 export function randomId(n = 8, chars = 'abcdefghijkmnpqrstuvwxyz23456789') {
   const a = new Uint32Array(n); crypto.getRandomValues(a);
   return [...a].map((v) => chars[v % chars.length]).join('');

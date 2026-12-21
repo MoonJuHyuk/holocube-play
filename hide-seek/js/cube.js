@@ -6,11 +6,11 @@
 //    방 이름(topic)은 비밀이라 코드에 절대 적지 않음. 링크로만 들어옴
 // 2) 보내기: 캐릭터 → .holo 파일(holo-maker.js) → Firebase cubefile/<방 이름> 에 { d:base64 } (소포)
 //    + cube/<방 이름> 에 { f:파일 이름, k:소포 번호, n:바이트 } (알림) → 큐브가 소포를 받아 저장하고 둘 다 지움 (2026-12-21, ntfy.sh 첨부 대신. 큐브 프로그램도 같이 바뀜)
-import { makeHolo, releaseHoloRenderer } from './holo-maker.js?v=8e8b145-1221154435';
-import { charKey } from './codec.js?v=8e8b145-1221154435';
-import { startCamera } from './camera.js?v=8e8b145-1221154435';
-import { makeReader, setQrHandler } from './qr-read.js?v=8e8b145-1221154435';
-import { fbPush } from './fb.js?v=8e8b145-1221154435';                    // Firebase 저장소 cube/<토픽> (2026-12-21, ntfy.sh 대신)
+import { makeHolo, releaseHoloRenderer } from './holo-maker.js?v=40d94c3-1221173234';
+import { charKey } from './codec.js?v=40d94c3-1221173234';
+import { startCamera } from './camera.js?v=40d94c3-1221173234';
+import { makeReader, setQrHandler } from './qr-read.js?v=40d94c3-1221173234';
+import { fbPush } from './fb.js?v=40d94c3-1221173234';                    // Firebase 저장소 cube/<토픽> (2026-12-21, ntfy.sh 대신)
 
 export const CUBE_KEY = 'holocube.cube.v1';
 const TOPIC_RE = /^[A-Za-z0-9_-]{8,64}$/;

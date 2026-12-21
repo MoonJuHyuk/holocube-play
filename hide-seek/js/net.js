@@ -1,12 +1,12 @@
 // 게임 방 (ntfy.sh 로 폰끼리 쪽지 주고받기) + 방 화면들(참가·대기실·지켜보기·결과)
 // 약속: CONTRACT.md 6절. 함수 이름·인자·돌려주는 값은 바꾸지 않기.
-import { S, RULES, CODE_CHARS, h, go, back, topBar, toast, ask, clearHistory, fmtTime, load, save, randomId, param, setNick } from './core.js?v=8e8b145-1221154435';
-import { charKey, decodeChar } from './codec.js?v=8e8b145-1221154435';
-import { thumbOf, listChars, removeChar } from './charbox.js?v=8e8b145-1221154435';
-import { approvalCard } from './indoor.js?v=8e8b145-1221154435';     // 집 안 확인 카드 (내가 숨긴 자리 사진과 나란히)
-import { POS } from './possend.js?v=8e8b145-1221154435';
-import { createWatchMap } from './watchmap.js?v=8e8b145-1221154435';   // 지켜보기 지도 (야외: 놀이 구역·숨긴 곳·아이 위치)
-import { fbPush, fbList, fbUrl, pushTime } from './fb.js?v=8e8b145-1221154435';   // Firebase 저장소로 주고받기 (2026-12-21, ntfy.sh 대신)
+import { S, RULES, CODE_CHARS, CODE_ACCEPT, showCode, h, go, back, topBar, toast, ask, clearHistory, fmtTime, load, save, randomId, param, setNick } from './core.js?v=40d94c3-1221173234';
+import { charKey, decodeChar } from './codec.js?v=40d94c3-1221173234';
+import { thumbOf, listChars, removeChar } from './charbox.js?v=40d94c3-1221173234';
+import { approvalCard } from './indoor.js?v=40d94c3-1221173234';     // 집 안 확인 카드 (내가 숨긴 자리 사진과 나란히)
+import { POS } from './possend.js?v=40d94c3-1221173234';
+import { createWatchMap } from './watchmap.js?v=40d94c3-1221173234';   // 지켜보기 지도 (야외: 놀이 구역·숨긴 곳·아이 위치)
+import { fbPush, fbList, fbUrl, pushTime } from './fb.js?v=40d94c3-1221173234';   // Firebase 저장소로 주고받기 (2026-12-21, ntfy.sh 대신)
 
 // 시험용 주소 설정(?ntfy·?net)은 내 컴퓨터(localhost)에서 열었을 때만 받음 (참가 링크로 다른 서버에 쪽지가 새지 않게)
 const IS_LOCAL = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
@@ -21,7 +21,7 @@ const ID_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 // 방 전용 모양(css/net.css)을 한 번만 붙임 (index.html 은 공용이라 여기서 넣음)
 if (typeof document !== 'undefined' && !document.getElementById('net-css')) {
   const l = document.createElement('link');
-  l.id = 'net-css'; l.rel = 'stylesheet'; l.href = new URL('../css/net.css?v=8e8b145-1221154435', import.meta.url).href;
+  l.id = 'net-css'; l.rel = 'stylesheet'; l.href = new URL('../css/net.css?v=40d94c3-1221173234', import.meta.url).href;
   document.head.append(l);
 }
 
@@ -37,11 +37,11 @@ export function normalizeCode(input) {
   if (m) s = m[1];
   s = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (s.length !== 6) return null;
-  for (const c of s) if (!CODE_CHARS.includes(c)) return null;
+  for (const c of s) if (!CODE_ACCEPT.includes(c)) return null;
   return s;
 }
 
-/** 방 코드 → ntfy 토픽 이름 */
+/** 방 코드 → 토픽 이름 (Firebase rooms/<토픽>) */
 export function topicOf(code) { return TOPIC_PREFIX + code; }
 
 /** 참가 링크 (지금 주소 + #join=CODE). 시험용 설정(topicPrefix, localhost 면 ntfy·net 도)이 있으면 같이 붙임 */
@@ -772,7 +772,7 @@ async function lobbyHost(root, params) {
   fill(body,
     h('div', { class: 'card net-code-card center' },
       h('div', { class: 'muted' }, '게임 방 코드'),
-      h('div', { class: 'room-code', id: 'roomCode' }, room.code),
+      showCode(h('div', { class: 'room-code', id: 'roomCode' }), room.code),
       linkEl,
       h('div', { class: 'row-btns' },
         h('button', { class: 'btn seek', id: 'btnShare', onclick: async () => {
@@ -852,7 +852,7 @@ async function lobbySeek(root, params) {
   const pill = statusPill(room);
   root.append(body);
   const t0 = Date.now();
-  let warnTimer = setTimeout(() => draw(room.state), 9000);
+  let warnTimer = setTimeout(() => draw(room.state), 5000);   // 5초 뒤: 숨기는 사람이 없으면 코드 확인 안내
 
   function draw(st) {
     if (st.game) S.mode = st.game.mode;
@@ -864,7 +864,14 @@ async function lobbySeek(root, params) {
     fill(body,
       h('div', { class: 'card center net-code-card' },
         h('div', { class: 'muted' }, g ? `${g.hider.name}의 방` : '방 코드'),
-        h('div', { class: 'room-code', id: 'roomCode' }, room.code), pill.el),
+        showCode(h('div', { class: 'room-code', id: 'roomCode' }), room.code), pill.el),
+      // 2026-12-21: 코드를 한 글자 틀리면 빈 방에 들어가 계속 기다리게 됨 → 숨기는 사람이 아무도 없으면 5초 뒤 크게 알림
+      !g && params.via !== 'next' && Date.now() - t0 > 4500 && !st.players.some((p) => p.role === 'hide')
+        ? h('div', { class: 'card warn center', id: 'noHostWarn' },
+          h('p', { class: 'lead' }, '이 방에는 아직 아무도 없어요'),
+          h('p', {}, '방 코드가 숨기는 사람 화면과 똑같은지 한 글자씩 확인해요. (숫자는 다른 색으로 보여요)'),
+          h('button', { class: 'btn seek', id: 'btnRetypeCode', onclick: () => { const c = room.code; if (S.room) S.room.close(); S.room = null; go('join', { code: c }, { replace: true }); } }, '코드 다시 넣기'))
+        : null,
       !g ? h('div', { class: 'card center' },
         h('p', { class: 'lead net-wait' }, params.via === 'next' ? `${params.by || '친구'}가 숨기는 중이에요. 조금만 기다려요!` : '숨기는 사람을 기다리는 중…'),
         params.via !== 'next' && Date.now() - t0 > 8000 ? h('p', { class: 'small muted' }, '오래 걸리면 방 코드가 맞는지 숨기는 사람에게 물어봐요.') : null) : null,
