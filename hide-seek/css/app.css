@@ -273,3 +273,8 @@ body:has(.bottom-bar) #toast { bottom: calc(110px + env(safe-area-inset-bottom))
   .modal.caught, .caught-stage, .modal.caught .big-title { animation: none; }
   .btn, .chip-btn, .role-card, .mode-card, .char-card, .icon-btn, .holo-char { transition: none; }
 }
+
+/* 2026-12-21: 방·선물 코드 — 숫자는 색을 달리해 영문과 헷갈리지 않게 */
+.room-code .ca, .room-code .cd { display: inline-block; min-width: .72em; }
+.room-code .cd { color: var(--tomato); }
+.give-code .cd { color: var(--sun); }

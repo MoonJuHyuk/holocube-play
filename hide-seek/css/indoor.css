@@ -95,3 +95,7 @@
 .in-wait-photo { width: 120px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; border: var(--bw) solid var(--navy); align-self: center; }
 .in-cam .in-cam-off[hidden], .in-cam .cam-overlay[hidden] { display: none; }
 .row-btns > .btn.in-ask { flex: 1 1 100%; }
+
+/* 2026-12-21: 숨기기 버튼 — 회색이어도 누르면 빠진 칸을 알려 줌 (.btn[disabled] 와 같은 모양) */
+.btn.in-off { --b: #efe6c4; --f: #6b7196; box-shadow: 0 3px 0 #b9b08a; border-color: #8d93b3; transform: none; text-shadow: none; }
+.in-step.in-need { outline: 4px solid var(--sun, #ffd23f); outline-offset: 2px; }

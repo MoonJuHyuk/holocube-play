@@ -2,10 +2,10 @@
 // 저장: localStorage 'holocube.charbox.v1' (캐릭터는 압축 글자로 저장해서 작게)
 // 기본 3마리는 ../characters/*.json 에서 불러옴 (저장 안 함)
 // 공방(같은 주소)에서 만드는 중인 캐릭터('holocube-maker-v1')도 "내가 만든"에 바로 보임
-import { h, topBar, toast, ask, go, load, save, RULES, holoStage, reducedMotion } from './core.js?v=8254207-1211002852';
-import { encodeChar, decodeChar, charKey } from './codec.js?v=8254207-1211002852';
-import { renderThumb, createVoxelView, loadThree } from './voxel.js?v=8254207-1211002852';
-import { cubeSendFlow, cubeRemoveFlow, scanCubeQr } from './cube.js?v=8254207-1211002852';
+import { h, topBar, toast, ask, go, load, save, RULES, holoStage, reducedMotion } from './core.js?v=3234dca-1223211042';
+import { encodeChar, decodeChar, charKey } from './codec.js?v=3234dca-1223211042';
+import { renderThumb, createVoxelView, loadThree } from './voxel.js?v=3234dca-1223211042';
+import { cubeSendFlow, cubeRemoveFlow, scanCubeQr } from './cube.js?v=3234dca-1223211042';
 
 export const STORE_KEY = 'holocube.charbox.v1';
 const MAKER_KEY = 'holocube-maker-v1';
@@ -120,17 +120,17 @@ function cubeModal(title, text, cubes, { scan = false, note = '' } = {}) {
       h('div', { class: 'card modal-card center' },
         h('h3', {}, title), h('p', {}, text),
         cubes.map((c) => h('button', { class: 'btn cube big-btn', type: 'button', onclick: () => close(c) }, '🧊 ' + c.name)),
-        scan ? h('button', { class: 'btn cube big-btn', id: 'btnCubeScan', type: 'button', onclick: async () => { m.remove(); res(await scanCubeQr({ toast })); } }, '📷 큐브 QR 찍기') : null,
+        scan ? h('button', { class: 'btn cube big-btn', id: 'btnCubeScan', type: 'button', onclick: async () => { m.remove(); res(await scanCubeQr({ toast })); } }, cubes.length ? '📷 다른 큐브 QR 찍기' : '📷 큐브 QR 찍기') : null,
         note ? h('p', { class: 'muted small' }, note) : null,
         h('div', { class: 'row-btns' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => close(null) }, '닫기'))));
     document.body.append(m);
   });
 }
-/** 🧊 큐브로 보내기 (cube.js): 기억한 큐브가 하나면 바로, 여러 개면 고르기 */
+/** 🧊 큐브로 보내기 (cube.js): 기억한 큐브가 하나여도 고르기 창 + [📷 다른 큐브 QR 찍기] (2026-12-23) */
 export function sendCharToCube(rec, btn) {
   return cubeSendFlow(rec.doc, {
     getThree: loadThree, toast, btn,
-    choose: (cubes) => cubeModal('어느 큐브로 보낼까?', '보낼 큐브를 눌러요', cubes),
+    choose: (cubes) => cubeModal('어느 큐브로 보낼까?', '보낼 큐브를 눌러요', cubes, { scan: true }),
     noCube: () => cubeModal('아직 큐브를 몰라요', '큐브 화면의 QR(와이파이 연결 뒤에 나와요)을 찍어 주세요. 한 번만 찍으면 그다음부터는 이 버튼만 누르면 돼요.', [],
       { scan: true, note: '삼촌에게 받은 큐브 연결 링크를 열어도 돼요.' }),
   });

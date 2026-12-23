@@ -12,5 +12,10 @@ export const VWORLD_KEYS = {
   'moonjuhyuk.github.io': '2D3E70C9-9172-4D21-80D4-96BE0F5281CE', // GitHub Pages 용 (폰, 2026-12-01 발급, 2027-06-01 만료)
 };
 
+// 쪽지 주고받는 저장소 (2026-12-21). ntfy.sh 가 웹페이지에서 보내는 쪽지를 막아서 Firebase 로 바꿈.
+// 삼촌 구글 계정의 Firebase 프로젝트 "holocube" → Realtime Database (싱가포르). 공개용 주소라 여기 적어도 됨
+// 출입 규칙: firebase/database.rules.json (Firebase 콘솔 → Realtime Database → 규칙 에 붙여 넣음)
+export const FIREBASE_DB = 'https://holocube-default-rtdb.asia-southeast1.firebasedatabase.app';
+
 // 지금 주소에 맞는 키 (없으면 '')
 export const VWORLD_KEY = (typeof location !== 'undefined' && VWORLD_KEYS[location.host]) || '';

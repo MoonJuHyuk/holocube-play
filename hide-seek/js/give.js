@@ -2,13 +2,14 @@
 // 주는 폰: 캐릭터 압축 글자를 ntfy.sh 새 토픽(GIVE_PREFIX + 6글자 코드)에 올리고 QR(= 받기 링크)과 코드를 크게 보여 줌
 // 받는 폰: 뒤 카메라로 QR 읽기 또는 코드 직접 넣기 → 그 토픽을 since=all 로 한 번 읽어 캐릭터를 "받은"에 넣음
 // 쪽지 형식: CONTRACT.md 12절. 쪽지에는 캐릭터와 보내는 사람 별명만 (위치 등 다른 개인정보 없음)
-import { S, CODE_CHARS, h, go, topBar, toast, load, save, param, setNick } from './core.js?v=8254207-1211002852';
-import { decodeChar, charKey } from './codec.js?v=8254207-1211002852';
-import { findChar, allChars, addChar, showCaught, thumbOf, SRC_LABEL } from './charbox.js?v=8254207-1211002852';
-import { NTFY_BASE, MAX_BODY, makeRoomCode, splitParts } from './net.js?v=8254207-1211002852';
-import { startCamera } from './camera.js?v=8254207-1211002852';
-import { loadScript, makeReader, setQrHandler } from './qr-read.js?v=8254207-1211002852';
-import { rememberCubeText } from './cube.js?v=8254207-1211002852';
+import { S, CODE_ACCEPT, showCode, h, go, topBar, toast, load, save, param, setNick } from './core.js?v=3234dca-1223211042';
+import { decodeChar, charKey } from './codec.js?v=3234dca-1223211042';
+import { findChar, allChars, addChar, showCaught, thumbOf, SRC_LABEL } from './charbox.js?v=3234dca-1223211042';
+import { MAX_BODY, makeRoomCode, splitParts } from './net.js?v=3234dca-1223211042';
+import { startCamera } from './camera.js?v=3234dca-1223211042';
+import { loadScript, makeReader, setQrHandler } from './qr-read.js?v=3234dca-1223211042';
+import { rememberCubeText } from './cube.js?v=3234dca-1223211042';
+import { fbPush, fbList } from './fb.js?v=3234dca-1223211042';            // Firebase 저장소 give/<토픽> (2026-12-21, ntfy.sh 대신)
 
 // 시험용 주소 설정(?ntfy)은 내 컴퓨터(localhost)에서 열었을 때만 링크에 붙임 (net.js 와 같은 규칙)
 const IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
@@ -23,7 +24,7 @@ const QR_GEN_SRC = ['https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4
 // 전용 모양(css/give.css)을 한 번만 붙임
 if (!document.getElementById('give-css')) {
   const l = document.createElement('link');
-  l.id = 'give-css'; l.rel = 'stylesheet'; l.href = new URL('../css/give.css?v=8254207-1211002852', import.meta.url).href;
+  l.id = 'give-css'; l.rel = 'stylesheet'; l.href = new URL('../css/give.css?v=3234dca-1223211042', import.meta.url).href;
   document.head.append(l);
 }
 
@@ -46,15 +47,13 @@ export function normalizeGiveCode(input) {
   else if (/^https?:/i.test(s)) return null;           // 다른 주소의 QR
   s = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (s.length !== 6) return null;
-  for (const c of s) if (!CODE_CHARS.includes(c)) return null;
+  for (const c of s) if (!CODE_ACCEPT.includes(c)) return null;
   return s;
 }
 
 // ---------- ntfy 주고받기 ----------
 const enc = new TextEncoder();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const topicUrl = (code) => NTFY_BASE.replace(/\/+$/, '') + '/' + encodeURIComponent(giveTopic(code));
-
 // 429(너무 많음)·서버 문제면 조금 기다렸다 다시 (net.js 와 같은 생각, 횟수는 적게)
 async function retry(fn) {
   const waits = [1500, 4000];
@@ -63,11 +62,6 @@ async function retry(fn) {
     try { return await fn(); } catch (e) { err = e; if (e.fatal || a === waits.length) break; await sleep(waits[a]); }
   }
   throw err;
-}
-function check(r, what) {
-  if (r.status === 429) throw new Error('쪽지가 너무 많아요. 잠깐 뒤에 다시 해요 (429)');
-  if (r.status >= 500) throw new Error('서버가 바빠요 (' + r.status + ')');
-  if (!r.ok) throw Object.assign(new Error(what + ' (' + r.status + ')'), { fatal: true });
 }
 const netErr = (e) => (e instanceof TypeError ? new Error('인터넷에 연결되지 않았어요') : e);
 
@@ -78,15 +72,14 @@ export async function sendGift(rec, nick) {
   const bodies = enc.encode(json).length > MAX_BODY ? splitParts(json, { v: 1 }) : [json];
   try {
     for (const b of bodies) await retry(async () => {
-      const r = await fetch(topicUrl(code), { method: 'POST', body: b, cache: 'no-store' });
-      check(r, '올리지 못했어요');
+      await fbPush('give', giveTopic(code), { m: b }, 10000);
     });
   } catch (e) { throw netErr(e); }
   return code;
 }
 
 /** 코드로 캐릭터 꺼내기 → { code(압축 글자), key, from } | null(없음)
- *  ntfy.sh 는 막 올린 쪽지를 1초쯤 늦게 내줄 때가 있어서, 못 찾으면 2초 쉬고 최대 2번 더 물어봄 */
+ *  막 올린 쪽지가 늦게 보일 때를 대비해, 못 찾으면 2초 쉬고 최대 2번 더 물어봄 */
 export async function fetchGift(code) {
   for (let a = 0; a < 3; a++) {
     if (a) await sleep(2000);
@@ -98,11 +91,11 @@ export async function fetchGift(code) {
 async function fetchGiftOnce(code) {
   let lines;
   try {
-    lines = await retry(async () => {
-      const r = await fetch(topicUrl(code) + '/json?poll=1&since=all', { cache: 'no-store' });
-      check(r, '받지 못했어요');
-      return (await r.text()).split('\n');
-    });
+    // ntfy 처럼 12시간 지난 선물은 없는 것으로 (Firebase 는 저절로 안 지워짐)
+    const since = Date.now() - GIVE_HOURS * 3600 * 1000 - 5 * 60000;
+    lines = (await retry(() => fbList('give', giveTopic(code), 10000)))
+      .filter((v) => typeof v.m === 'string' && !(v.time < since))
+      .map((v) => JSON.stringify({ event: 'message', message: v.m }));
   } catch (e) { throw netErr(e); }
   const gifts = [], parts = new Map();
   for (const l of lines) {
@@ -216,7 +209,7 @@ async function renderGive(root, params = {}) {
       return;
     }
     if (dead) return;
-    codeEl.textContent = code;
+    showCode(codeEl, code);
     root.dataset.code = code;
     const link = giveLink(code);
     try {

@@ -4,15 +4,34 @@
 //    브라우저와 저장소가 따로라서 링크를 열면 브라우저에만 기억됨 → 앱에서는 QR 찍기)
 //    → localStorage 'holocube.cube.v1' = { v:1, cubes:[{ topic, name }] } 에 기억, 주소창에서는 지움
 //    방 이름(topic)은 비밀이라 코드에 절대 적지 않음. 링크로만 들어옴
-// 2) 보내기: 캐릭터 → .holo 파일(holo-maker.js) → ntfy.sh/<방 이름> 에 첨부 파일로 PUT → 큐브가 받아 감
-import { makeHolo, releaseHoloRenderer } from './holo-maker.js?v=8254207-1211002852';
-import { charKey } from './codec.js?v=8254207-1211002852';
-import { startCamera } from './camera.js?v=8254207-1211002852';
-import { makeReader, setQrHandler } from './qr-read.js?v=8254207-1211002852';
+// 2) 보내기: 캐릭터 → .holo 파일(holo-maker.js) → Firebase cubefile/<방 이름> 에 { d:base64 } (소포)
+//    + cube/<방 이름> 에 { f:파일 이름, k:소포 번호, n:바이트 } (알림) → 큐브가 소포를 받아 저장하고 둘 다 지움 (2026-12-21, ntfy.sh 첨부 대신. 큐브 프로그램도 같이 바뀜)
+import { makeHolo, releaseHoloRenderer } from './holo-maker.js?v=3234dca-1223211042';
+import { charKey } from './codec.js?v=3234dca-1223211042';
+import { startCamera } from './camera.js?v=3234dca-1223211042';
+import { makeReader, setQrHandler } from './qr-read.js?v=3234dca-1223211042';
+import { fbPush } from './fb.js?v=3234dca-1223211042';                    // Firebase 저장소 cube/<토픽> (2026-12-21, ntfy.sh 대신)
 
 export const CUBE_KEY = 'holocube.cube.v1';
-const NTFY = 'https://ntfy.sh';
 const TOPIC_RE = /^[A-Za-z0-9_-]{8,64}$/;
+
+// .holo 바이트 → base64 글자 (Firebase 에는 글자로 넣음, 큐브가 다시 바이트로 풂)
+function bytesToB64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+// 보내기 실패 → 아이가 읽을 글자
+function sendErr(e, verb) {
+  const done = verb === '지우' ? '못 지웠어요' : '못 보냈어요';
+  if (e && e.timeout) return `인터넷이 느려서 ${done}. 다시 눌러 주세요`;
+  const st = e && e.status;
+  if (!st) return '인터넷이 안 돼요. 와이파이를 확인하고 다시 눌러 주세요';
+  if (st === 429) return '너무 자주 눌렀어요. 잠시 뒤에 다시 해 주세요';
+  if (st >= 500) return '보내는 곳(저장소)이 잠깐 아파요. 잠시 뒤에 다시 해 주세요';
+  if (st === 401 || st === 403) return '큐브 연결이 이상해요. 큐브 QR 을 다시 찍어 주세요';
+  return `큐브${verb === "지우" ? "에서" : "로"} ${done} (번호 ${st})`;
+}
 
 // ---------- 기억한 큐브 ----------
 export function listCubes() {
@@ -106,18 +125,14 @@ export async function sendToCube(T, doc, cube) {
   }
   const kb = Math.round(bytes.length / 1024);
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, kb, fname, err: '인터넷이 안 돼요. 와이파이를 확인해 주세요' };
-  let res;
   try {
-    res = await fetch(NTFY + '/' + cube.topic, { method: 'PUT', body: bytes, headers: { Filename: fname } });
+    // 소포 보관함(cubefile)에 그림 내용 → 알림 칸(cube)에 { 파일 이름, 소포 번호 } (큐브는 작은 알림 칸만 지켜봄)
+    const box = await fbPush('cubefile', cube.topic, { d: bytesToB64(bytes) }, 40000);
+    await fbPush('cube', cube.topic, { f: fname, k: box.id, n: bytes.length }, 15000);
+    return { ok: true, kb, fname };
   } catch (e) {
-    return { ok: false, kb, fname, err: '인터넷이 안 돼요. 와이파이를 확인하고 다시 눌러 주세요' };
+    return { ok: false, kb, fname, err: sendErr(e, '보내') };
   }
-  if (res.ok) return { ok: true, kb, fname };
-  const err = res.status === 429 ? '너무 자주 보냈어요. 잠시 뒤에 다시 보내 주세요'
-    : res.status === 413 ? '캐릭터 파일이 너무 커요'
-    : res.status >= 500 ? '보내는 곳(ntfy)이 잠깐 아파요. 잠시 뒤에 다시 보내 주세요'
-    : `큐브로 못 보냈어요 (번호 ${res.status})`;
-  return { ok: false, kb, fname, err };
 }
 
 /**
@@ -132,7 +147,7 @@ export async function cubeSendFlow(doc, { getThree, toast, choose, noCube, btn }
   if (!cubes.length) {
     cube = noCube ? await noCube() : (toast('삼촌에게 받은 큐브 연결 링크를 한 번 열어 주세요', 4000), null);
     if (!cube) return { ok: false, err: 'no-cube' };
-  } else cube = cubes.length === 1 ? cubes[0] : await choose(cubes);
+  } else cube = await choose(cubes);   // 하나여도 늘 고르기 창: 어디로 가는지 보이고 [📷 다른 큐브 QR 찍기]도 있음 (2026-12-23)
   if (!cube) return { ok: false, err: 'cancel' };
   if (btn) btn.disabled = true;
   try {
@@ -156,17 +171,12 @@ export async function removeFromCube(doc, cube) {
   if (!cube || !TOPIC_RE.test(cube.topic || '')) return { ok: false, err: '큐브 연결이 이상해요. 삼촌에게 링크를 다시 받아 주세요' };
   const fname = holoName(doc) + '.holo';
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, fname, err: '인터넷이 안 돼요. 와이파이를 확인해 주세요' };
-  let res;
   try {
-    res = await fetch(NTFY + '/' + cube.topic, { method: 'POST', body: 'del ' + fname });
+    await fbPush('cube', cube.topic, { m: 'del ' + fname }, 15000);
+    return { ok: true, fname };
   } catch (e) {
-    return { ok: false, fname, err: '인터넷이 안 돼요. 와이파이를 확인하고 다시 눌러 주세요' };
+    return { ok: false, fname, err: sendErr(e, '지우') };
   }
-  if (res.ok) return { ok: true, fname };
-  const err = res.status === 429 ? '너무 자주 눌렀어요. 잠시 뒤에 다시 해 주세요'
-    : res.status >= 500 ? '보내는 곳(ntfy)이 잠깐 아파요. 잠시 뒤에 다시 해 주세요'
-    : `큐브에 못 보냈어요 (번호 ${res.status})`;
-  return { ok: false, fname, err };
 }
 
 /**

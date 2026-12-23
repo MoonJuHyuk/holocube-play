@@ -1,15 +1,15 @@
 // 게임 방 (ntfy.sh 로 폰끼리 쪽지 주고받기) + 방 화면들(참가·대기실·지켜보기·결과)
 // 약속: CONTRACT.md 6절. 함수 이름·인자·돌려주는 값은 바꾸지 않기.
-import { S, RULES, CODE_CHARS, h, go, back, topBar, toast, ask, clearHistory, fmtTime, load, save, randomId, param, setNick } from './core.js?v=8254207-1211002852';
-import { charKey, decodeChar } from './codec.js?v=8254207-1211002852';
-import { thumbOf, listChars, removeChar } from './charbox.js?v=8254207-1211002852';
-import { approvalCard } from './indoor.js?v=8254207-1211002852';     // 집 안 확인 카드 (내가 숨긴 자리 사진과 나란히)
-import { POS } from './possend.js?v=8254207-1211002852';
-import { createWatchMap } from './watchmap.js?v=8254207-1211002852';   // 지켜보기 지도 (야외: 놀이 구역·숨긴 곳·아이 위치)
+import { S, RULES, CODE_CHARS, CODE_ACCEPT, showCode, h, go, back, topBar, toast, ask, clearHistory, fmtTime, load, save, randomId, param, setNick } from './core.js?v=3234dca-1223211042';
+import { charKey, decodeChar } from './codec.js?v=3234dca-1223211042';
+import { thumbOf, listChars, removeChar } from './charbox.js?v=3234dca-1223211042';
+import { approvalCard } from './indoor.js?v=3234dca-1223211042';     // 집 안 확인 카드 (내가 숨긴 자리 사진과 나란히)
+import { POS } from './possend.js?v=3234dca-1223211042';
+import { createWatchMap } from './watchmap.js?v=3234dca-1223211042';   // 지켜보기 지도 (야외: 놀이 구역·숨긴 곳·아이 위치)
+import { fbPush, fbList, fbUrl, pushTime } from './fb.js?v=3234dca-1223211042';   // Firebase 저장소로 주고받기 (2026-12-21, ntfy.sh 대신)
 
 // 시험용 주소 설정(?ntfy·?net)은 내 컴퓨터(localhost)에서 열었을 때만 받음 (참가 링크로 다른 서버에 쪽지가 새지 않게)
 const IS_LOCAL = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-export const NTFY_BASE = IS_LOCAL ? param('ntfy', 'https://ntfy.sh') : 'https://ntfy.sh';
 export const TOPIC_PREFIX = param('topicPrefix', 'holocube-play-');  // 시험: ?topicPrefix=holocube-test-xxxx- (방 이름 앞글자만 바뀜)
 export const TRANSPORT = IS_LOCAL && param('net', 'ntfy') === 'local' ? 'local' : 'ntfy';   // 'local' = 같은 브라우저 탭끼리(시험용)
 export const APPROVAL_WAIT_MS = 3 * 60000;                           // 확인받기 답을 기다리는 최대 시간
@@ -21,7 +21,7 @@ const ID_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 // 방 전용 모양(css/net.css)을 한 번만 붙임 (index.html 은 공용이라 여기서 넣음)
 if (typeof document !== 'undefined' && !document.getElementById('net-css')) {
   const l = document.createElement('link');
-  l.id = 'net-css'; l.rel = 'stylesheet'; l.href = new URL('../css/net.css?v=8254207-1211002852', import.meta.url).href;
+  l.id = 'net-css'; l.rel = 'stylesheet'; l.href = new URL('../css/net.css?v=3234dca-1223211042', import.meta.url).href;
   document.head.append(l);
 }
 
@@ -37,11 +37,11 @@ export function normalizeCode(input) {
   if (m) s = m[1];
   s = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (s.length !== 6) return null;
-  for (const c of s) if (!CODE_CHARS.includes(c)) return null;
+  for (const c of s) if (!CODE_ACCEPT.includes(c)) return null;
   return s;
 }
 
-/** 방 코드 → ntfy 토픽 이름 */
+/** 방 코드 → 토픽 이름 (Firebase rooms/<토픽>) */
 export function topicOf(code) { return TOPIC_PREFIX + code; }
 
 /** 참가 링크 (지금 주소 + #join=CODE). 시험용 설정(topicPrefix, localhost 면 ntfy·net 도)이 있으면 같이 붙임 */
@@ -74,64 +74,54 @@ export function splitParts(json, base) {
 // ---------- 주고받는 통로 ----------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// ntfy.sh: 보내기 POST, 지난 쪽지 poll, 새 쪽지 EventSource
-function ntfyTransport(topic) {
-  const base = NTFY_BASE.replace(/\/+$/, '') + '/' + encodeURIComponent(topic);
-  // ntfy.sh 한도(응답 머리글로 확인): 같은 인터넷 주소(IP)당 요청 5분에 60번, 쪽지 하루 250장.
-  // 같은 와이파이의 폰들은 한도를 나눠 씀 → 429(너무 많음)·서버 문제면 조금씩 더 기다렸다 다시
+// Firebase 저장소 rooms/<토픽>: 보내기 POST, 지난 쪽지 GET, 새 쪽지 EventSource (2026-12-21, ntfy.sh 대신)
+// 받은 쪽지는 예전 ntfy 모양 { id, time(초), message } 으로 바꿔서 넘김 → 아래 상태 계산은 그대로
+// time = Firebase 이름표 속 서버 시각 (모든 폰에서 같은 값, 1/1000초까지)
+const asMsg = (id, v) => (v && typeof v.m === 'string' ? { id, time: pushTime(id) / 1000, event: 'message', message: v.m } : null);
+function fbTransport(topic) {
+  // 서버가 바쁘거나(5xx) 너무 많으면(429) 조금씩 더 기다렸다 다시
   const waits = [1000, 2500, 5000, 5000, 5000];
-  async function retry(fn) {
+  async function retry(fn, ws = waits) {
     let err;
-    for (let a = 0; a <= waits.length; a++) {
+    for (let a = 0; a <= ws.length; a++) {
       try { return await fn(); } catch (e) {
         err = e;
-        if (e.fatal || a === waits.length) break;
-        await sleep(waits[a]);
+        if (e.fatal || a === ws.length) break;
+        await sleep(ws[a]);
       }
     }
     throw err;
   }
-  const check = (r, what) => {
-    if (r.status === 429) throw new Error('쪽지가 너무 많아요. 잠깐 뒤에 다시 해요 (429)');
-    if (r.status >= 500) throw new Error('서버가 바빠요 (' + r.status + ')');
-    if (!r.ok) throw Object.assign(new Error(what + ' (' + r.status + ')'), { fatal: true });
-  };
   return {
     post: (body, opts = {}) => (opts.once ? (f) => f() : retry)(async () => {
       const t0 = Date.now();
-      const r = await fetch(base, { method: 'POST', body, cache: 'no-store' });
-      check(r, '쪽지를 못 보냈어요');
-      const j = await r.json();
-      return { id: j.id, time: j.time, message: body, t0, t1: Date.now() };
+      const r = await fbPush('rooms', topic, { m: body }, 10000);
+      return { id: r.id, time: r.time / 1000, message: body, t0, t1: Date.now() };
     }),
-    poll: () => retry(async () => {
-      const r = await fetch(base + '/json?poll=1&since=all', { cache: 'no-store' });
-      check(r, '지난 쪽지를 못 받았어요');
-      return (await r.text()).split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (e) { return null; } })
-        .filter((m) => m && m.event === 'message');
-    }),
-    // 새 쪽지 받기. 끊기면 since=마지막id 로 다시 연결
-    subscribe({ getSince, onMsg, onClock, onStatus }) {
+    // 방 들어갈 때 기다리는 곳: 한 번에 8초까지, 최대 4번 (모두 합쳐 40초쯤이면 안내하고 멈춤)
+    poll: () => retry(async () => (await fbList('rooms', topic, 8000)).map((v) => asMsg(v.id, v)).filter(Boolean), [1000, 2500, 4000]),
+    // 새 쪽지 받기. 연결될 때마다 칸 전체가 한 번 오고(같은 id 는 한 번만 처리), 그 뒤로 새 쪽지만 옴
+    subscribe({ onMsg, onStatus }) {
       let es = null, stopped = false, timer = null, wait = 1000, lastSeen = Date.now();
+      const take = (raw) => {
+        lastSeen = Date.now();
+        let j; try { j = JSON.parse(raw); } catch (x) { return; }
+        if (!j || typeof j.path !== 'string') return;
+        const d = j.data;
+        if (j.path === '/') { if (d && typeof d === 'object') Object.keys(d).sort().forEach((id) => { const m = asMsg(id, d[id]); if (m) onMsg(m, 'live'); }); }
+        else { const id = j.path.split('/')[1]; const m = id && asMsg(id, d); if (m) onMsg(m, 'live'); }
+      };
       const connect = () => {
         clearTimeout(timer); timer = null;
         if (stopped) return;
         if (es) es.close();
         onStatus('연결 중');
-        const since = getSince() || 'all';
-        es = new EventSource(base + '/sse?since=' + encodeURIComponent(since));
-        const meta = (e) => {
-          if (!e.data) return;
-          lastSeen = Date.now();
-          try { const m = JSON.parse(e.data); onClock(m.time); } catch (x) { /* 무시 */ }
-          wait = 1000; onStatus('연결됨');
-        };
-        es.addEventListener('open', meta);          // ntfy 의 "open" 쪽지 (연결 열림 신호와 이름이 같음)
-        es.addEventListener('keepalive', meta);
-        es.onmessage = (e) => {
-          lastSeen = Date.now();
-          try { const m = JSON.parse(e.data); if (m.event === 'message') onMsg(m, 'live'); } catch (x) { /* 무시 */ }
-        };
+        es = new EventSource(fbUrl('rooms', topic));
+        es.onopen = () => { lastSeen = Date.now(); wait = 1000; onStatus('연결됨'); };
+        es.addEventListener('put', (e) => { take(e.data); onStatus('연결됨'); });
+        es.addEventListener('patch', (e) => take(e.data));
+        es.addEventListener('keep-alive', () => { lastSeen = Date.now(); });
+        es.addEventListener('cancel', () => drop());        // 출입 규칙에 막힘 → 조금 뒤 다시
         es.onerror = () => { drop(); };
       };
       const drop = () => {
@@ -144,9 +134,9 @@ function ntfyTransport(topic) {
       // 폰이 잠들었다 깨거나 인터넷이 돌아오면 바로 다시 연결
       const wake = () => {
         if (stopped || document.visibilityState === 'hidden') return;
-        if (!es || es.readyState !== 1 || Date.now() - lastSeen > 60000) { wait = 1000; connect(); }
+        if (!es || es.readyState !== 1 || Date.now() - lastSeen > 90000) { wait = 1000; connect(); }
       };
-      const dog = setInterval(() => { if (es && Date.now() - lastSeen > 100000) drop(); }, 15000);   // ntfy 는 45초마다 keepalive
+      const dog = setInterval(() => { if (es && Date.now() - lastSeen > 100000) drop(); }, 15000);   // Firebase 는 30초쯤마다 keep-alive
       addEventListener('online', wake);
       document.addEventListener('visibilitychange', wake);
       connect();
@@ -340,7 +330,7 @@ export async function openRoom(code, { host = false } = {}) {
   const c = normalizeCode(code);
   if (!c) throw new Error('방 코드는 6글자예요');
   const topic = topicOf(c);
-  const tr = TRANSPORT === 'local' ? localTransport(topic) : ntfyTransport(topic);
+  const tr = TRANSPORT === 'local' ? localTransport(topic) : fbTransport(topic);
   const me = S.playerId;
   const ls = { state: new Set(), event: new Set(), status: new Set(), pos: new Set() };
   const emit = (k, ...a) => ls[k].forEach((fn) => { try { fn(...a); } catch (e) { console.error(e); } });
@@ -564,7 +554,7 @@ export async function openRoom(code, { host = false } = {}) {
     for (const m of old) onRaw(m, 'poll');
   } catch (e) {
     console.warn('지난 쪽지 받기 실패', e);
-    if (TRANSPORT !== 'local') { closed = true; throw new Error('인터넷 연결을 확인해 주세요'); }
+    if (TRANSPORT !== 'local') { closed = true; throw new Error(e && e.timeout ? '인터넷이 느려서 못 들어갔어요. 다시 눌러 주세요.' : '인터넷 연결을 확인하고 다시 눌러 주세요.'); }
   }
   recompute();              // loading 중이라 지난 "찾았다"는 알림 없이 (이미 지난 일)
   loading = false;
@@ -695,6 +685,7 @@ function renderJoin(root, params = {}) {
     }
     if (!code) { msg.textContent = '방 코드는 6글자예요. 다시 확인해 주세요.'; inp.classList.add('shake'); setTimeout(() => inp.classList.remove('shake'), 500); return; }
     busy = true; btn.disabled = true; btn.textContent = '들어가는 중…'; msg.textContent = '';
+    const slow = setTimeout(() => { if (busy) btn.textContent = '인터넷이 느려요. 조금만 기다려요…'; }, 5000);
     try {
       S.role = 'seek';
       const room = await enterRoom(code, { host: false });
@@ -704,7 +695,7 @@ function renderJoin(root, params = {}) {
     } catch (e) {
       msg.textContent = e.message || '들어가지 못했어요';
       busy = false; btn.disabled = false; btn.textContent = '들어가기';
-    }
+    } finally { clearTimeout(slow); }
   }
 
   const last = load(LAST_ROOM_KEY, null);
@@ -781,7 +772,7 @@ async function lobbyHost(root, params) {
   fill(body,
     h('div', { class: 'card net-code-card center' },
       h('div', { class: 'muted' }, '게임 방 코드'),
-      h('div', { class: 'room-code', id: 'roomCode' }, room.code),
+      showCode(h('div', { class: 'room-code', id: 'roomCode' }), room.code),
       linkEl,
       h('div', { class: 'row-btns' },
         h('button', { class: 'btn seek', id: 'btnShare', onclick: async () => {
@@ -861,7 +852,7 @@ async function lobbySeek(root, params) {
   const pill = statusPill(room);
   root.append(body);
   const t0 = Date.now();
-  let warnTimer = setTimeout(() => draw(room.state), 9000);
+  let warnTimer = setTimeout(() => draw(room.state), 5000);   // 5초 뒤: 숨기는 사람이 없으면 코드 확인 안내
 
   function draw(st) {
     if (st.game) S.mode = st.game.mode;
@@ -873,7 +864,14 @@ async function lobbySeek(root, params) {
     fill(body,
       h('div', { class: 'card center net-code-card' },
         h('div', { class: 'muted' }, g ? `${g.hider.name}의 방` : '방 코드'),
-        h('div', { class: 'room-code', id: 'roomCode' }, room.code), pill.el),
+        showCode(h('div', { class: 'room-code', id: 'roomCode' }), room.code), pill.el),
+      // 2026-12-21: 코드를 한 글자 틀리면 빈 방에 들어가 계속 기다리게 됨 → 숨기는 사람이 아무도 없으면 5초 뒤 크게 알림
+      !g && params.via !== 'next' && Date.now() - t0 > 4500 && !st.players.some((p) => p.role === 'hide')
+        ? h('div', { class: 'card warn center', id: 'noHostWarn' },
+          h('p', { class: 'lead' }, '이 방에는 아직 아무도 없어요'),
+          h('p', {}, '방 코드가 숨기는 사람 화면과 똑같은지 한 글자씩 확인해요. (숫자는 다른 색으로 보여요)'),
+          h('button', { class: 'btn seek', id: 'btnRetypeCode', onclick: () => { const c = room.code; if (S.room) S.room.close(); S.room = null; go('join', { code: c }, { replace: true }); } }, '코드 다시 넣기'))
+        : null,
       !g ? h('div', { class: 'card center' },
         h('p', { class: 'lead net-wait' }, params.via === 'next' ? `${params.by || '친구'}가 숨기는 중이에요. 조금만 기다려요!` : '숨기는 사람을 기다리는 중…'),
         params.via !== 'next' && Date.now() - t0 > 8000 ? h('p', { class: 'small muted' }, '오래 걸리면 방 코드가 맞는지 숨기는 사람에게 물어봐요.') : null) : null,

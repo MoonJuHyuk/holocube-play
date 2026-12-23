@@ -1,12 +1,12 @@
 // 집 안 모드 화면 일체: 층·방 + 자리 사진으로 숨기기(hide-indoor) · 단서 + 카메라 비교로 찾기(seek-indoor)
 // 사진 특징 계산은 indoor-fp.js. 사진 원본은 보내지 않음 (특징 숫자 246개, 켰을 때만 작은 사진 조각)
-import { S, RULES, h, go, back, topBar, toast, ask, load, save, fmtTime } from './core.js?v=8254207-1211002852';
-import { decodeChar } from './codec.js?v=8254207-1211002852';
-import { createVoxelView, renderThumb } from './voxel.js?v=8254207-1211002852';
-import { createHeart, unlockAudio } from './heart.js?v=8254207-1211002852';
-import { addChar, showCaught, thumbOf } from './charbox.js?v=8254207-1211002852';
-import { startCamera, grabFrame, toSmallJpeg } from './camera.js?v=8254207-1211002852';
-import * as FP from './indoor-fp.js?v=8254207-1211002852';
+import { S, RULES, h, go, back, topBar, toast, ask, load, save, fmtTime } from './core.js?v=3234dca-1223211042';
+import { decodeChar } from './codec.js?v=3234dca-1223211042';
+import { createVoxelView, renderThumb } from './voxel.js?v=3234dca-1223211042';
+import { createHeart, unlockAudio } from './heart.js?v=3234dca-1223211042';
+import { addChar, showCaught, thumbOf } from './charbox.js?v=3234dca-1223211042';
+import { startCamera, grabFrame, toSmallJpeg } from './camera.js?v=3234dca-1223211042';
+import * as FP from './indoor-fp.js?v=3234dca-1223211042';
 
 // 이 값 이상 닮은 모습이 CATCH_HOLD_MS 동안 이어지면 캐릭터가 튀어나옴.
 // 시험 장면(책장·소파 등 20곳)에서 다른 자리 최고 0.457 · 같은 자리(옮김·밝기·색감 섞음) 가운데값 0.77 → 0.65 로 정함 (실제 집은 추정)
@@ -42,7 +42,7 @@ export function cluesAt(startedAt, nowMs, rules) {
 // ---------- 작은 도우미 ----------
 function ensureCss() {
   if (document.getElementById('in-css')) return;
-  document.head.append(h('link', { id: 'in-css', rel: 'stylesheet', href: new URL('../css/indoor.css?v=8254207-1211002852', import.meta.url).href }));
+  document.head.append(h('link', { id: 'in-css', rel: 'stylesheet', href: new URL('../css/indoor.css?v=3234dca-1223211042', import.meta.url).href }));
 }
 // 받침 따라 조사 (삐약은 / 뭉치는)
 export function josa(word, withJong, noJong) {
@@ -73,10 +73,15 @@ function imageFromFile(file) {
 
 // ---------- 집 구조 기억 (층·방 이름, 이 폰에만) ----------
 const HOUSE_KEY = 'holocube.indoor.house.v1';
+// 처음 쓰는 집·새로 만든 층에 미리 넣어 두는 방 (2026-12-21: 방 목록이 비어 있어 숨기기가 안 넘어가던 문제)
+const DEFAULT_ROOMS = ['거실', '안방', '아이 방', '주방', '화장실'];
 function loadHouse() {
   const d = load(HOUSE_KEY, null) || {};
-  return { floors: Array.isArray(d.floors) && d.floors.length ? d.floors : ['1층', '2층'],
-    rooms: d.rooms && typeof d.rooms === 'object' ? d.rooms : {}, last: d.last || {} };
+  const floors = Array.isArray(d.floors) && d.floors.length ? d.floors : ['1층', '2층'];
+  const rooms = d.rooms && typeof d.rooms === 'object' ? d.rooms : {};
+  // 한 번도 방을 정하지 않은 층(목록 자체가 없음)만 기본 방으로 채움. 직접 다 지운 층([])은 그대로 둠
+  for (const f of floors) if (!Array.isArray(rooms[f])) rooms[f] = DEFAULT_ROOMS.slice();
+  return { floors, rooms, last: d.last || {} };
 }
 function saveHouse(hs) { save(HOUSE_KEY, hs); }
 
@@ -221,7 +226,7 @@ async function renderHide(root, params = {}) {
         onAdd: (v) => {
           if (v === null) { addingFloor = true; drawWhere(); return; }
           addingFloor = false;
-          if (v) { if (!house.floors.includes(v)) house.floors.push(v); st.floor = v; st.room = null; saveHouse(house); }
+          if (v) { if (!house.floors.includes(v)) house.floors.push(v); if (!Array.isArray(house.rooms[v])) house.rooms[v] = DEFAULT_ROOMS.slice(); st.floor = v; st.room = null; saveHouse(house); }
           drawWhere(); drawHideBtn();
         } }),
       h('p', { class: 'muted small', style: { margin: '4px 0 0' } }, `${st.floor}의 방`),
@@ -277,13 +282,25 @@ async function renderHide(root, params = {}) {
   function drawHideBtn() {
     const rec = chars[st.ci];
     const need = full() ? `최대 ${RULES.MAX_ITEMS}개까지 숨길 수 있어요` : !st.room ? '방을 골라 주세요' : !st.shot ? '숨길 자리를 찍어 주세요' : null;
-    hideBtn.disabled = !!need;
+    // 회색이어도 누를 수 있게 (disabled 대신 in-off): 누르면 무엇이 빠졌는지 그 칸으로 데려가 알려 줌
+    hideBtn.classList.toggle('in-off', !!need);
     hideBtn.textContent = need || `✓ ${josa(rec.name, '을', '를')} ${st.floor} ${st.room}에 숨기기`;
+  }
+
+  // 빠진 칸으로 화면을 옮기고 흔들어 알려 주기
+  function point(sec, msg) {
+    toast(msg, 2500);
+    try { sec.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { sec.scrollIntoView(); }
+    sec.classList.remove('shake', 'in-need'); void sec.offsetWidth; sec.classList.add('shake', 'in-need');
+    setTimeout(() => sec.classList.remove('shake', 'in-need'), 1600);
   }
 
   function hideHere() {
     const rec = chars[st.ci];
-    if (!rec || !st.room || !st.shot || full()) return;
+    if (full()) { toast(`최대 ${RULES.MAX_ITEMS}개까지 숨길 수 있어요. 아래 [방 만들기]를 눌러요`, 3000); return; }
+    if (!st.room) { point(secWhere, '2번에서 어느 방인지 눌러 주세요'); return; }
+    if (!st.shot) { point(secShot, '3번에서 숨길 자리를 찍어 주세요'); return; }
+    if (!rec) return;
     const it = { id: 'i' + st.nextId++, charKey: rec.key, name: rec.name, rec, floor: st.floor, room: st.room,
       fp: st.shot.fp, flat: st.shot.flat, preview: st.shot.preview, hint: st.shot.hint };
     st.items.push(it);
