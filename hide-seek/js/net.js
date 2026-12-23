@@ -1,12 +1,12 @@
 // 게임 방 (ntfy.sh 로 폰끼리 쪽지 주고받기) + 방 화면들(참가·대기실·지켜보기·결과)
 // 약속: CONTRACT.md 6절. 함수 이름·인자·돌려주는 값은 바꾸지 않기.
-import { S, RULES, CODE_CHARS, CODE_ACCEPT, showCode, h, go, back, topBar, toast, ask, clearHistory, fmtTime, load, save, randomId, param, setNick } from './core.js?v=3234dca-1223211042';
-import { charKey, decodeChar } from './codec.js?v=3234dca-1223211042';
-import { thumbOf, listChars, removeChar } from './charbox.js?v=3234dca-1223211042';
-import { approvalCard } from './indoor.js?v=3234dca-1223211042';     // 집 안 확인 카드 (내가 숨긴 자리 사진과 나란히)
-import { POS } from './possend.js?v=3234dca-1223211042';
-import { createWatchMap } from './watchmap.js?v=3234dca-1223211042';   // 지켜보기 지도 (야외: 놀이 구역·숨긴 곳·아이 위치)
-import { fbPush, fbList, fbUrl, pushTime } from './fb.js?v=3234dca-1223211042';   // Firebase 저장소로 주고받기 (2026-12-21, ntfy.sh 대신)
+import { S, RULES, CODE_CHARS, CODE_ACCEPT, showCode, h, go, back, topBar, toast, ask, clearHistory, fmtTime, load, save, randomId, param, setNick } from './core.js?v=62919ac-1223212502';
+import { charKey, decodeChar } from './codec.js?v=62919ac-1223212502';
+import { thumbOf, listChars, removeChar } from './charbox.js?v=62919ac-1223212502';
+import { approvalCard } from './indoor.js?v=62919ac-1223212502';     // 집 안 확인 카드 (내가 숨긴 자리 사진과 나란히)
+import { POS } from './possend.js?v=62919ac-1223212502';
+import { createWatchMap } from './watchmap.js?v=62919ac-1223212502';   // 지켜보기 지도 (야외: 놀이 구역·숨긴 곳·아이 위치)
+import { fbPush, fbList, fbUrl, pushTime } from './fb.js?v=62919ac-1223212502';   // Firebase 저장소로 주고받기 (2026-12-21, ntfy.sh 대신)
 
 // 시험용 주소 설정(?ntfy·?net)은 내 컴퓨터(localhost)에서 열었을 때만 받음 (참가 링크로 다른 서버에 쪽지가 새지 않게)
 const IS_LOCAL = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
@@ -21,7 +21,7 @@ const ID_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 // 방 전용 모양(css/net.css)을 한 번만 붙임 (index.html 은 공용이라 여기서 넣음)
 if (typeof document !== 'undefined' && !document.getElementById('net-css')) {
   const l = document.createElement('link');
-  l.id = 'net-css'; l.rel = 'stylesheet'; l.href = new URL('../css/net.css?v=3234dca-1223211042', import.meta.url).href;
+  l.id = 'net-css'; l.rel = 'stylesheet'; l.href = new URL('../css/net.css?v=62919ac-1223212502', import.meta.url).href;
   document.head.append(l);
 }
 

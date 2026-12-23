@@ -1,18 +1,18 @@
 // 앱 시작점: 화면들을 모아 등록하고, 첫 화면(별명·역할)과 모드 고르기 화면을 그림
-import { S, RULES, h, go, back, toast, setNick, registerScreens, clearHistory, param, holoStage, reducedMotion } from './core.js?v=3234dca-1223211042';
-import * as core from './core.js?v=3234dca-1223211042';
-import * as codec from './codec.js?v=3234dca-1223211042';
-import * as voxel from './voxel.js?v=3234dca-1223211042';
-import * as heart from './heart.js?v=3234dca-1223211042';
-import * as charbox from './charbox.js?v=3234dca-1223211042';
-import * as camera from './camera.js?v=3234dca-1223211042';
-import * as net from './net.js?v=3234dca-1223211042';
-import * as outdoor from './outdoor.js?v=3234dca-1223211042';
-import * as indoor from './indoor.js?v=3234dca-1223211042';
-import * as map from './map.js?v=3234dca-1223211042';
-import * as possend from './possend.js?v=3234dca-1223211042';
-import * as give from './give.js?v=3234dca-1223211042';
-import * as cube from './cube.js?v=3234dca-1223211042';
+import { S, RULES, h, go, back, toast, setNick, registerScreens, clearHistory, param, holoStage, reducedMotion } from './core.js?v=62919ac-1223212502';
+import * as core from './core.js?v=62919ac-1223212502';
+import * as codec from './codec.js?v=62919ac-1223212502';
+import * as voxel from './voxel.js?v=62919ac-1223212502';
+import * as heart from './heart.js?v=62919ac-1223212502';
+import * as charbox from './charbox.js?v=62919ac-1223212502';
+import * as camera from './camera.js?v=62919ac-1223212502';
+import * as net from './net.js?v=62919ac-1223212502';
+import * as outdoor from './outdoor.js?v=62919ac-1223212502';
+import * as indoor from './indoor.js?v=62919ac-1223212502';
+import * as map from './map.js?v=62919ac-1223212502';
+import * as possend from './possend.js?v=62919ac-1223212502';
+import * as give from './give.js?v=62919ac-1223212502';
+import * as cube from './cube.js?v=62919ac-1223212502';
 
 // 참가 링크(index.html#join=CODE) 읽기
 function readJoinHash() {

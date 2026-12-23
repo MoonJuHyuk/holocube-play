@@ -16,14 +16,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gothic+A1:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=3234dca-1223211042">
+<link rel="stylesheet" href="css/app.css?v=62919ac-1223212502">
 <!-- 모듈 전용 모양: 처음부터 붙여 두면 화면이 늦게 꾸며지는 깜빡임이 없음 (id가 같으면 모듈이 다시 안 붙임) -->
-<link id="net-css" rel="stylesheet" href="css/net.css?v=3234dca-1223211042">
-<link id="od-css" rel="stylesheet" href="css/outdoor.css?v=3234dca-1223211042">
-<link id="in-css" rel="stylesheet" href="css/indoor.css?v=3234dca-1223211042">
-<link id="map-css" rel="stylesheet" href="css/map.css?v=3234dca-1223211042">
-<link id="give-css" rel="stylesheet" href="css/give.css?v=3234dca-1223211042">
-<script>/* 새 판 확인 (tools/publish_pages.py 가 넣음) — 켤 때 + (숨바꼭질만) 다시 화면에 나올 때 */(function(){var V='3234dca-1223211042',K='holocube.ver.try',SAFE=['home','mode','box','join','give','get'];
+<link id="net-css" rel="stylesheet" href="css/net.css?v=62919ac-1223212502">
+<link id="od-css" rel="stylesheet" href="css/outdoor.css?v=62919ac-1223212502">
+<link id="in-css" rel="stylesheet" href="css/indoor.css?v=62919ac-1223212502">
+<link id="map-css" rel="stylesheet" href="css/map.css?v=62919ac-1223212502">
+<link id="give-css" rel="stylesheet" href="css/give.css?v=62919ac-1223212502">
+<script>/* 새 판 확인 (tools/publish_pages.py 가 넣음) — 켤 때 + (숨바꼭질만) 다시 화면에 나올 때 */(function(){var V='62919ac-1223212502',K='holocube.ver.try',SAFE=['home','mode','box','join','give','get'];
 function busy(){try{var a=window.__holo;if(!a||!a.core)return true;if(a.S&&a.S.room)return true;return SAFE.indexOf(a.core.currentScreen())<0;}catch(e){return true;}}
 function check(later){try{fetch('../version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
 if(!j||!j.v||j.v===V)return;if(sessionStorage.getItem(K)===j.v)return;if(later&&busy())return;sessionStorage.setItem(K,j.v);
@@ -40,6 +40,6 @@ check(false);document.addEventListener('visibilitychange',function(){if(document
   </main>
 </div>
 <noscript><p style="padding:16px">이 놀이는 자바스크립트가 켜져 있어야 해요.</p></noscript>
-<script type="module" src="js/app.js?v=3234dca-1223211042"></script>
+<script type="module" src="js/app.js?v=62919ac-1223212502"></script>
 </body>
 </html>

@@ -46,8 +46,42 @@ function prepare(d) {
     motions: Array.isArray(d.motions) ? d.motions.filter((m) => MOTION_IDS.includes(m)) : [],
     joints: (d.joints && typeof d.joints === 'object') ? { ...d.joints } : {},
     dex: d.dex || 0, rarity: d.rarity || 'common', nameEn: d.nameEn || '',
+    name: String(d.name || '').trim().slice(0, 20),
     fsize: d.fsize || 200,
   };
+}
+
+// 한글 이름 그림 (2026-12-23): 큐브는 영어 글자만 쓸 수 있어서, 이름을 흑백 그림으로 만들어 .holo 끝에 붙임
+// 모양: 'NAMB' + 가로(2) + 세로(2) + 줄마다 (가로+7)/8 바이트, 왼쪽 칸이 높은 비트, 1 = 글자
+// 이름이 없거나 그림 도구(canvas)가 없으면 null
+export const NAME_MAX_W = 260, NAME_MAX_H = 34;
+export function nameBitmap(name) {
+  if (!name || typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas');
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  const FONT = '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", sans-serif';
+  let px = 30;
+  ctx.font = `bold ${px}px ${FONT}`;
+  while (px > 12 && ctx.measureText(name).width > NAME_MAX_W - 4) { px -= 1; ctx.font = `bold ${px}px ${FONT}`; }
+  const tw = Math.min(NAME_MAX_W, Math.ceil(ctx.measureText(name).width) + 4);
+  cv.width = tw; cv.height = NAME_MAX_H;
+  ctx.font = `bold ${px}px ${FONT}`;                 // 크기를 바꾸면 글꼴 설정이 지워져서 다시
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, tw, NAME_MAX_H);
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  ctx.fillText(name, tw / 2, NAME_MAX_H / 2 + 1);
+  const px4 = ctx.getImageData(0, 0, tw, NAME_MAX_H).data;
+  // 위아래 빈 줄 잘라 내기
+  let y0 = NAME_MAX_H, y1 = -1;
+  for (let y = 0; y < NAME_MAX_H; y++) for (let x = 0; x < tw; x++) if (px4[(y * tw + x) * 4] > 128) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (y1 < 0) return null;
+  const h = y1 - y0 + 1, rowB = (tw + 7) >> 3;
+  const out = new Uint8Array(8 + rowB * h);
+  out.set([78, 65, 77, 66], 0);                      // 'NAMB'
+  out[4] = tw & 255; out[5] = tw >> 8; out[6] = h & 255; out[7] = h >> 8;
+  for (let y = 0; y < h; y++) for (let x = 0; x < tw; x++)
+    if (px4[((y + y0) * tw + x) * 4] > 128) out[8 + y * rowB + (x >> 3)] |= 0x80 >> (x & 7);
+  return out;
 }
 
 // 블록 색칠 셰이더. mode 0: 색 번호를 빨강 값에 기록 / 1: 밝기만(회색)
@@ -302,7 +336,8 @@ function build(T, m) {
 
   const pal = holoPalette(T, m.palette);
   const head = 30 + pal.length * 2 + CL.length * 4;
-  const total = head + out.flat().reduce((s, b) => s + 4 + b.length, 0);
+  const nb = nameBitmap(m.name);                   // 한글 이름 그림 (없으면 null, 예전 큐브는 끝에 붙은 걸 무시)
+  const total = head + out.flat().reduce((s, b) => s + 4 + b.length, 0) + (nb ? nb.length : 0);
   const buf = new ArrayBuffer(total), dv = new DataView(buf), u8 = new Uint8Array(buf);
   u8.set([72, 79, 76, 79], 0); dv.setUint8(4, 2); dv.setUint8(5, CL.length);
   dv.setUint16(6, S, true); dv.setUint16(8, S, true);
@@ -314,5 +349,6 @@ function build(T, m) {
   let o = 30 + pal.length * 2;
   CL.forEach((c) => { dv.setUint8(o, c.id); dv.setUint8(o + 1, c.frames); dv.setUint8(o + 2, c.fps); dv.setUint8(o + 3, 1); o += 4; });
   for (const b of out.flat()) { dv.setUint32(o, b.length, true); o += 4; u8.set(b, o); o += b.length; }
+  if (nb) u8.set(nb, o);
   return u8;
 }
